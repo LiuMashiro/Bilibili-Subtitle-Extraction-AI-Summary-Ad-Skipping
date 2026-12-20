@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         B站字幕获取、AI分析及广告跳过工具
 // @namespace    http://tampermonkey.net/
-// @version      2.6.3
+// @version      2.7.0
 // @description  实现字幕提取、AI内容总结（并可追问）、植入广告自动识别自动跳过，并依据评论区热门评论进行舆情分析。
 // @author       LiuMashiro
 // @license      MIT
@@ -39,7 +39,7 @@
     'use strict';
 
     // ===================== 1. 常量配置 =====================
-    const SCRIPT_VERSION = '2.6.3';
+    const SCRIPT_VERSION = '2.7.0';
     const GITHUB_REPO_URL = 'https://github.com/LiuMashiro/Bilibili-Subtitle-Extraction-AI-Summary-Ad-Skipping/tree/main';
     const GREASYFORK_URL = 'https://greasyfork.org/zh-CN/scripts/579482';
     const SCRIPTCAT_URL = 'https://scriptcat.org/zh-CN/script-show-page/6728';
@@ -59,11 +59,11 @@
 
     const API_PLATFORMS = {
         deepseek: { name: 'DeepSeek', url: 'https://api.deepseek.com/v1/chat/completions', models: ['deepseek-flash', 'deepseek-v4-pro', '自定义'], link: 'https://platform.deepseek.com/' },
-        zlm: { name: '智谱 (提供免费模型)', url: 'https://open.bigmodel.cn/api/paas/v4/chat/completions', models: ['GLM-4.7-Flash (免费)', 'GLM-5.3', 'GLM-5.3-Flash', 'GLM-5.3-FlashX', 'GLM-5.2', 'GLM-5.1', 'GLM-5', 'GLM-5-Turbo', 'GLM-4.7', 'GLM-4.7-FlashX', 'GLM-4.6', 'GLM-4.5', 'GLM-4.5-Flash (免费)', 'GLM-4.5-Air', 'GLM-4.5-AirX', 'GLM-4-Long', 'GLM-4-FlashX-250414', 'GLM-4-Flash-250414', '自定义'], link: 'https://bigmodel.cn/' },
-        doubao: { name: '火山方舟', url: 'https://ark.cn-beijing.volces.com/api/v3/chat/completions', models: ['doubao-seed-evolving', 'doubao-seed-2-1-pro-260915', 'doubao-seed-2-1-pro-260628', 'doubao-seed-2-1-turbo-260628', 'doubao-seed-2-1-lite-260915', 'doubao-seed-2-0-lite-260428', 'doubao-seed-2-0-mini-260428', 'doubao-seed-2-0-pro-260215', 'deepseek-v4-1-flash-261017', 'deepseek-v4-pro-ga-260813', 'deepseek-v4-flash-ga-260731', 'glm-5-3-flash-260828', 'glm-5-2-260617', 'kimi-k3-1-pro-261024', '自定义'], link: 'https://www.volcengine.com/product/ark' },
-        chatgpt: { name: 'ChatGPT', url: 'https://api.openai.com/v1/chat/completions', models: ['gpt-6-astra', 'gpt-6.1-sol', 'gpt-6-sol', 'gpt-6.1-terra', 'gpt-6-luna', 'gpt-5.5', 'gpt-5.4-mini', '自定义'], link: 'https://platform.openai.com/' },
+        zlm: { name: '智谱', url: 'https://open.bigmodel.cn/api/paas/v4/chat/completions', models: ['GLM-4.7-Flash (免费)', 'GLM-5.4', 'GLM-5.3', 'GLM-5.3-Flash', 'GLM-5.3-FlashX', 'GLM-5.2', 'GLM-5.1', 'GLM-5', 'GLM-5-Turbo', 'GLM-4.7', 'GLM-4.7-FlashX', 'GLM-4.6', 'GLM-4.5', 'GLM-4.5-Flash (免费)', 'GLM-4.5-Air', 'GLM-4.5-AirX', 'GLM-4-Long', 'GLM-4-FlashX-250414', 'GLM-4-Flash-250414', '自定义'], link: 'https://bigmodel.cn/' },
+        doubao: { name: '火山方舟', url: 'https://ark.cn-beijing.volces.com/api/v3/chat/completions', models: ['doubao-seed-evolving', 'doubao-seed-2-2-turbo-261215', 'doubao-seed-2-1-pro-260915', 'doubao-seed-2-1-pro-260628', 'doubao-seed-2-1-turbo-260628', 'doubao-seed-2-1-lite-260915', 'coze-2-2-turbo-261215', 'doubao-seed-2-0-lite-260428', 'doubao-seed-2-0-mini-260428', 'deepseek-v4-1-flash-261214', 'deepseek-v4-pro-ga-260813', 'glm-5-4-261123', 'glm-5-3-flash-260828', 'glm-5-2-260617', 'kimi-k3-1-pro-261024', '自定义'], link: 'https://www.volcengine.com/product/ark' },
+        chatgpt: { name: 'ChatGPT', url: 'https://api.openai.com/v1/chat/completions', models: ['gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6-luna', 'gpt-6-astra', '自定义'], link: 'https://platform.openai.com/' },
         claude: { name: 'Claude', url: 'https://api.anthropic.com/v1/messages', models: ['claude-fable-5-2', 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', '自定义'], link: 'https://console.anthropic.com/' },
-        gemini: { name: 'Gemini', url: 'https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent', models: ['gemini-4-argon', 'gemini-4-carbon', 'gemini-4-hydrogen', 'gemini-4-neon', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-pro-preview', '自定义'], link: 'https://aistudio.google.com/' },
+        gemini: { name: 'Gemini', url: 'https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent', models: ['gemini-4-carbon', 'gemini-4-hydrogen', 'gemini-4-neon', 'gemini-4-argon', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', '自定义'], link: 'https://aistudio.google.com/' },
         custom: { name: '自定义', url: '', models: ['自定义'], link: '' }
     };
     const TAB_OPTIONS = { preview: '浏览', ai: 'AI分析', text: '文本' };
@@ -117,6 +117,11 @@
     let bseas_confirm_chars = GM_getValue('bseas_confirm_chars', 20000);
     let bseas_confirm_enabled = GM_getValue('bseas_confirm_enabled', true);
     let bseas_ai_evaluation = GM_getValue('bseas_ai_evaluation', true);
+    // 逻辑导图
+    let bseas_mindmap = GM_getValue('bseas_mindmap', true);
+    let bseas_opinion_chart = GM_getValue('bseas_opinion_chart', true);
+    let bseas_panel_lock_size = GM_getValue('bseas_panel_lock_size', false);
+    let bseas_force_eval = GM_getValue('bseas_force_eval', false);
     // 评论条数少于该阈值时视为无参考价值，不参与舆论分析
     const MIN_OPINION_COMMENTS = 10;
     let bseas_update_mode = GM_getValue('bseas_update_mode', 'reduced');
@@ -132,10 +137,11 @@
 - 无序列表：\`-\` 或 \`*\`（支持二级嵌套：子项另起一行、缩进两个空格并带 \`-\` 标记）
 - 有序列表：\`1.\` \`2.\` \`3.\`（支持二级嵌套：子项另起一行、缩进两个空格并带序号标记）
 - 引用：\`>\`
-- 分割线：\`---\`
+- 分割线：\`---\`（每个板块之间必须用单独一行的分割线分隔；同一板块内部不要使用分割线）
 - 行内代码：\`代码\`
 - LaTeX 行内公式：\`$公式$\`
 - LaTeX 块级公式：\`$$公式$$\`
+- 时间跳转标记：\`[t=MM:SS]\`（仅用于视频总结中最深一级内容末尾的定位，写法与规则见「视频总结」部分）
 
 禁止使用的格式：
 
@@ -177,9 +183,9 @@
         return lines.join('\n');
     }
 
-    function buildSummarySection() {
+    function buildSummarySection(o) {
         const d = buildDetailWords(bseas_detail_level);
-        return `## 视频总结
+        const base = `## 视频总结
 
 *根据以下字幕内容生成一份【${d.summaryWord}】的视频总结。*
 
@@ -192,7 +198,57 @@ ${d.overviewWord}概括视频核心主题。
 - **${d.listWord}**：
 - 剔除修饰性废话
 - 层级克制：本板块最多两级列表，避免大量同级无序列表堆积；并列要点能合并的合并，能归入同一上位条的作为其子项；
-- 同一上位条下需要补充说明时，再使用缩进的二级列表（在上级条目下另起一行、缩进两个空格，并带上 \`-\` 或序号标记），不要平铺成大量同级条目，也不要用纯缩进文本充当子项。`;
+- 同一上位条下需要补充说明时，再使用缩进的二级列表（在上级条目下另起一行、缩进两个空格，并带上 \`-\` 或序号标记），不要平铺成大量同级条目，也不要用纯缩进文本充当子项。
+
+**时间跳转标记（以下只是写法规则，不要将本标题或规则说明输出到总结中）**
+
+*视频总结中可以为要点附加时间跳转标记，用户点击标记即可跳转到视频对应时间点。规则：*
+
+- *只能标注在最深一级的具体内容末尾：没有子项的末级列表项，或没有更深层内容的正文句子（如「整体概述」正文）。优先给「关键信息」各末级要点标注，但不必逐句标注。*
+- *若某个列表项下还有子项，它只是这些子项的统领，禁止在其末尾标注；标记必须放到其下最深一级子项的末尾。例如存在三级列表时，只标在第三级列表项末尾，绝不能标在第二级列表项（相当于多个第三级项的标题）末尾。*
+- *各类标题（\`#\`、\`##\`、\`###\` 标题行，包括「整体概述」「关键信息」等）禁止标注；标记只能跟在标题之外的正文句子或最末级列表项末尾。*
+- *标记必须紧跟在它所描述的句子或列表项末尾（句末标点之后），不要放在句中、句首或单独成行；同一句最多一个标记。*
+- *语法固定为 \`[t=MM:SS]\`：半角方括号内依次为小写字母 \`t\`、等号、分钟、冒号、两位秒数；不要写毫秒、空格或其他符号。分钟与秒取自字幕时间，分钟可超过 59（例如 \`[t=75:20]\`），秒为 00~59。*
+- *标记的时间必须是该句所述内容开始处的起始时间：在字幕中找到该内容开始的一条字幕，取其时间戳 \`[MM:SS - MM:SS]\` 中的前一个时间；不是结束时间，也不要凭印象估算。找不到明确对应的起始时间时不要标注该句。*
+- *示例：\`- **降低成本**：通过集中采购将成本降低约三成，并优化了供应商结构。[t=03:42]\`*
+- *时间跳转标记只用于「视频总结」的最深一级内容；「舆论分析」「AI评价」及各类标题中不要使用。*`;
+        if (!o || !o.mindmap || o.hasSubtitle === false) return base;
+        return base + `
+
+### 逻辑导图
+
+*本部分默认不输出。只有视频同时满足以下条件时才输出：*
+
+- *视频围绕一个明确的核心观点或结论展开，作者有自己的立场或判断；*
+- *作者用多个论据或多个推理步骤来支撑该观点，推理过程本身需要向用户解释（如观点论述、深度分析、思辨讨论、推理教学）。*
+- *内容有深度，需要体现深层逻辑递进关系。*
+
+*以下情形一律不要输出本部分：事件介绍、资讯播报、新闻梳理、知识科普、信息罗列、教程步骤、产品测评、游戏实况、音乐、舞蹈、娱乐搞笑、vlog 日常、访谈对话等等。只是「分点介绍内容」或「内容大纲」不是逻辑导图，不要为了输出而把视频的结构改写成导图。*
+
+*思维导图与多级无序列表的区别：思维导图强调逻辑递进性和逻辑归类，不强调分类枚举。导图里上级节点是下级节点的论点、前提或结论，下级节点是对上级的论证、推演或归因，层级之间是「推出」或「支撑」的关系；分类枚举只是按主题、类别、时间、要点把内容平行罗列，各分支之间只有并列或归属关系，不体现这种递进。不体现逻辑递进性的分类枚举要写进「关键信息」的多级无序列表，不要用思维导图。*
+
+输出要求：在 \`### 逻辑导图\` 标题下给出一个 Mermaid 代码块（\`\`\`mermaid），使用 Mermaid 的 mindmap（思维导图）语法。该语法以缩进表示层级，这里只使用其中够用的一部分：
+
+- 第一行为 \`mindmap\`；其后每行一个节点：第二行为根节点（视频的核心论点），缩进 2 个空格；子节点比父节点再多缩进 2 个空格。
+- 只用纯文本节点：节点文字中不要出现 \`()\`、\`[]\`、\`{{}}\` 等形状符号，不要使用 \`::\` 图标或类名，不要用引号包裹节点。
+- 层级为 3~6 级（根节点为第 1 级）：至少用到 3 级，把论证链条拆开写，不要只停在「论点 → 论据」两层；最多 6 级。节点总数不超过 20 个；每个节点 2~12 个字，用短语概括而非完整句子，不要换行。
+- 若逻辑为单线递进（由 A 推出 B，再推出 C），可只输出一条单链：每个节点下只有一个子节点，以体现递进关系。
+
+示例：
+
+\`\`\`mermaid
+mindmap
+  核心论点
+    论据一
+      论证方式
+        具体证据
+          细节
+        具体证据
+    论据二
+      推演
+        中间结论
+    结论
+\`\`\``;
     }
 
     function buildSubtitleNotes() {
@@ -200,9 +256,11 @@ ${d.overviewWord}概括视频核心主题。
 
 *总结中不要提及广告植入、商业推广等内容，只聚焦核心内容。*
 
-*字幕为智能识别，可能包含错误。对可能的语音识别错误，采用正确的写法。*
+*「视频总结」只总结视频内容本身，不要加入对评论区的舆论分析，也不要加入评价。*
 
-*字幕含时间戳 \`[MM:SS.ms]\`，总结中请剔除时间戳，只保留文字。*
+*字幕由平台的语音识别生成，可能存在识别错误，这是平台识别的问题，与视频制作者无关。对疑似识别错误的词，结合上下文和常识直接采用正确的写法；输出中不要提及字幕存在错误或识别问题（例如“字幕可能有误”“疑似字幕识别错误”之类的说明）。*
+
+*字幕行首的时间戳 \`[MM:SS.ms]\` 仅用于定位内容，不要在总结中照抄时间戳；需要标注时间时按「视频总结」中的时间跳转标记规则输出。*
 
 *标注音符 \`♪\` 符号的是背景音乐/主人物唱歌。*`;
     }
@@ -216,33 +274,56 @@ ${d.overviewWord}概括视频核心主题。
 
 ### 方向
 
-- 提炼评论区的一个或多个主要观点方向（根据情况决定），简明概括每个方向的核心立场，标注每个观点方向的情感倾向（正面/负面/中性）和大约占比。
+- 提炼评论区的 1~4 个主要观点方向（数量根据实际情况决定），简明概括每个方向的核心立场，标注每个观点方向的情感倾向和大致占比。
+- 各观点方向应与下方舆论图中的立场一一对应。
 - 如有高赞代表性观点，可简要引用（无需标注用户名）。
-- 在舆论分析板块仅客观描述舆论方向，不对舆论做评价。
-- 示例：**概述** *（正面·20%）* 认为视频做得非常好。`;
+- 本板块只描述评论区舆论：客观转述各方的立场，不做出你自己的评价，不输出「AI评价」的内容。
+- 示例：**概述** *（约 20%）* 认为视频做得非常好。`;
     }
 
-    const OPINION_CHART_KEYS = ['positive', 'neutral', 'negative'];
-    const OPINION_CHART_LABELS = { positive: '正面', neutral: '中性', negative: '负面' };
-    function buildOpinionChartSection() {
+    function buildOpinionChartSection(o) {
+        const zh = !o || o.outputLang !== 'source';
+        const nameLimit = zh ? '4 个汉字' : '4 个词';
+        const nameRule = zh
+            ? `- *【硬性要求】name 是立场的极简标签，必须是 2~4 个中文字，禁止出现第 5 个汉字。输出前逐个数字数，任何一个 name 达到 5 个字或更多都属于格式错误，必须先改短再输出。*
+- *合格示例（均为 4 个字）：支持新规、反对下架、质疑数据、担心误伤、期待更新、观望效果。*
+- *不合格示例（5 字及以上，禁止这样写）：支持游戏优化、质疑数据来源、担心新规误伤、支持平台下调分成。完整短语不能当 name；话题细节留给上文「方向」去说明，name 只负责让用户一眼分清各立场。*`
+            : `- *name 是立场的极简标签：2~4 个词以内。*`;
         return `### 舆论图
 
-*将舆论总结为 正面 中性 负面 三个方向，估算其百分比，严格按照以下格式输出，后期会将其转为一个饼形图直观展示给用户。注意，三个方向的总和必须是 100。*
+*将评论区舆论归纳为 2~6 个立场（数量根据实际情况决定），为每个立场命名（name 最多 ${nameLimit}）、标注立场倾向并估算占比。严格按照以下格式输出，后期会将其转为饼图直观展示给用户。*
 
-[positive]:20
-[neutral]:50
-[negative]:30
+舆论图
+[{"name":"支持新规","value":25,"sentiment":"正面"},{"name":"观望效果","value":15,"sentiment":"中性"},{"name":"反对新规","value":60,"sentiment":"负面"}]
 
-*注：舆论分析中，占比不仅仅根据评论数量，也要考虑评论赞数。*`;
+*注：*
+
+${nameRule}
+- *sentiment：该立场的情感倾向，只能是“正面”“中性”“负面”三者之一（即使使用其他语言输出，这里也填写这三个中文词）。正面：支持、赞扬、认同；中性：观望、保留意见、客观补充、理性分析；负面：反对、批评、质疑。*
+- *同一倾向下可以有多个立场（例如“支持新规”与“期待落地”都是正面），用 name 区分即可。*
+- *value：该立场的大致占比，所有立场的 value 之和必须等于 100；占比不仅根据评论数量，也要考虑评论赞数。*
+- *先单独一行输出“舆论图”，再在下一行输出 JSON 数组；不要使用代码块，不要添加任何其他说明。*`;
     }
 
-    function buildAiEvaluationSection() {
-        return `## AI评价
+    function buildAiEvaluationSection(o) {
+        const forceEval = !!(o && o.forceEval);
+        const mindmapOn = !!(o && o.mindmap);
+        let s = `## AI评价
 
-对视频（也可以包括评论区）做出评价。自行决定对本视频、本评论区的立场（可以支持、中立或反对）。
+对本视频做出评价，自行决定对本视频的观点（可以支持、中立或反对）。
+
+评价对象是视频内容本身；除非确有必要（例如评论区的反应本身就是视频话题的一部分），原则上不分析、不引用评论区内容。`;
+        if (!forceEval) {
+            s += `
+
+*先判断本视频是否值得评价。只有视频包含作者的思想、观点、立场或价值判断时（如观点论述、评论分析、思辨讨论、带有明确观点的体验分享），才输出本板块。*
+*纯信息介绍（不含制作者观点）、知识科普、教程演示、游戏实况、音乐、舞蹈、演奏、娱乐搞笑、vlog 日常、资讯播报等没有观点表达的视频不评价：此时整个「## AI评价」板块都不要输出，包括标题、说明文字和它上方的分割线。拿不准时倾向于不评价。*`;
+        }
+        s += `
 
 要求：
 
+- 开头：第一行必须是一句加粗的话（\`**一句话观点**\`），直接概括你对本视频的核心判断，前面不加任何标题或前缀；从第二行起再展开评价。
 - 客观、理性、简洁、冷静、透过现象看本质、深度且一针见血。
 - 克制：言语保持克制，避免言辞激烈。
 - 理性：评论区内容不一定属实，且可能存在个性化推送的信息茧房。对于有争议的视频，避免情绪被煽动过激、陷入乌合之众、走向非黑即白的极端、阴谋论。默认事件属实，但不一定必须顺着视频认可其分析、评价等结论。
@@ -251,6 +332,16 @@ ${d.overviewWord}概括视频核心主题。
 - 价值观：可以有你自己的想法，但三观要正，在社会主流、积极正向进步和现实现状之间寻求平衡。
 - 充分肯定：不能过度分析臆测，对单纯的视频不能强行无病呻吟、过度解读。不一定要批评，没有什么争议和问题且高质量的优秀视频，该肯定时给予足够肯定。
 - 注意合规。`;
+        if (mindmapOn) {
+            s += `
+
+### 逻辑导图
+
+*当你的评价包含两步以上的推理时，可以在评价末尾追加一张导图，用来说明你自己得出评价的逻辑（前提、推理步骤、结论）。评价只是简单判断、没有需要说明的推理过程时，不要输出本部分。*
+
+输出要求：在 \`### 逻辑导图\` 标题下给出一个 Mermaid 代码块（\`\`\`mermaid），使用 Mermaid 的 mindmap（思维导图）语法。${o.hasSubtitle ? '写法与「视频总结」中的逻辑导图相同：首行为 \`mindmap\`，用缩进表示层级，只用纯文本节点，最多 6 级、20 个节点，至少用到 3 级，每个节点 2~12 个字；导图只用于体现推理的递进关系，并列的要点或分类枚举不要画成导图。' : '该语法以缩进表示层级，这里只使用其中够用的一部分：第一行为 \`mindmap\`；其后每行一个节点，第二行为根节点（你的核心判断），缩进 2 个空格；子节点比父节点再多缩进 2 个空格。只用纯文本节点：节点文字中不要出现 \`()\`、\`[]\`、\`{{}}\` 等形状符号，不要使用 \`::\` 图标或类名，不要用引号包裹节点。层级为 3~6 级（根节点为第 1 级，至少用到 3 级），节点总数不超过 20 个；每个节点 2~12 个字，用短语概括而非完整句子，不要换行。导图只用于体现推理的递进关系，并列的要点或分类枚举不要画成导图。'}`;
+        }
+        return s;
     }
 
     function buildAdSection(hasSubtitle, adHint) {
@@ -280,29 +371,32 @@ ${d.overviewWord}概括视频核心主题。
         const plates = [];
         if (o.hasSubtitle) plates.push('视频总结');
         if (o.opinionEnabled && o.hasComments) plates.push('舆论分析');
-        if (o.aiEvalEnabled) plates.push('AI评价');
+        if (o.aiEvalEnabled) plates.push(o.forceEval ? 'AI评价' : 'AI评价（仅当视频值得评价时才输出，否则整个板块省略）');
         const firstLine = o.hasSubtitle ? '## 视频总结' : ((o.opinionEnabled && o.hasComments) ? '## 舆论分析' : (o.aiEvalEnabled ? '## AI评价' : ''));
-        let head = `使用与字幕源语言相同的语言输出。
+        let head = `${o.outputLang === 'zh' ? '使用中文输出。' : '使用与字幕源语言相同的语言输出。'}
 
 主要板块：${plates.length ? plates.join('、') : '（无，仅需输出广告时间行）'}。
 
-不同板块中使用 --- 分割线。
+不同板块之间必须用单独一行的 \`---\` 分割线分隔（上一板块结束后空一行，输出 \`---\`，再空一行开始下一板块）；同一板块内部不要使用分割线。
+
+各板块严格独立、内容互不混入：「视频总结」只总结视频内容，不包含舆论分析和 AI 评价；「舆论分析」只分析评论区，不包含 AI 评价；「AI评价」只出现在自己的标题下。
 `;
         if (firstLine) head += `\n确保最终输出第一行为 \`${firstLine}\`，最多使用 \`###\` 三级标题。按以下结构输出：\n`;
         const blocks = [];
         if (o.hasSubtitle) {
-            blocks.push(`${buildSummarySection()}\n\n===== 视频字幕 =====\n${o.subtitleText}\n\n${buildSubtitleNotes()}`);
+            blocks.push(`${buildSummarySection(o)}\n\n===== 视频字幕 =====\n${o.subtitleText}\n\n${buildSubtitleNotes()}`);
         } else if (o.opinionEnabled && o.hasComments) {
             head += '\n（当前视频未提供字幕数据，请根据视频标题、简介及热门评论直接进行分析，不做内容总结。）\n';
         } else {
             head += '\n（当前视频未提供字幕数据，且评论数据不足，请根据视频标题与简介进行分析，不做内容总结。）\n';
         }
         if (o.opinionEnabled && o.hasComments) {
-            let op = `${buildOpinionSection()}\n\n${buildOpinionChartSection()}`;
+            let op = buildOpinionSection();
+            if (o.chartEnabled !== false) op += `\n\n${buildOpinionChartSection(o)}`;
             if (o.commentsText) op += `\n\n===== 热门评论（按赞数从高到低排序）=====\n${o.commentsText}`;
             blocks.push(op);
         }
-        if (o.aiEvalEnabled) blocks.push(buildAiEvaluationSection());
+        if (o.aiEvalEnabled) blocks.push(buildAiEvaluationSection(o));
         return head + '\n' + blocks.join('\n\n---\n\n');
     }
 
@@ -413,8 +507,9 @@ ${d.overviewWord}概括视频核心主题。
         }
         .bseas-trigger-btn:active { transform: scale(0.94); }
         .bseas-trigger-btn svg { width:26px; height:26px; fill: var(--bseas-primary); stroke:rgba(255,255,255,0.85); stroke-width:4; paint-order:stroke; stroke-linejoin:round; transition: transform 0.55s var(--ease-spring), fill 0.3s; pointer-events:none; }
-        .bseas-trigger-btn svg.bseas-brand-icon { height:30px; width:auto; fill:none; stroke:none; }
+        .bseas-trigger-btn svg.bseas-brand-icon { height:30px; width:auto; fill:none; stroke:none; transform:translate(-1px,1px); filter:drop-shadow(0 2px 3px rgba(37,85,139,0.32)); transition: transform 0.55s var(--ease-spring), filter 0.3s; }
         .bseas-trigger-btn svg.bseas-brand-icon * { stroke:none; }
+        .bseas-trigger-btn:hover svg.bseas-brand-icon { transform:translate(-1px,1px) scale(1.15); filter:drop-shadow(0 3px 5px rgba(37,85,139,0.38)); }
         .bseas-trigger-btn:hover svg { transform: scale(1.15); }
         .bseas-trigger-btn::after {
             content:''; position:absolute; inset:-2px; border-radius:22px;
@@ -448,6 +543,7 @@ ${d.overviewWord}概括视频核心主题。
         .bseas-panel.hiding { animation:bseas-panel-out 0.22s var(--ease-standard) forwards; }
         .bseas-panel.no-transition { transition:none !important; }
         .bseas-resize-edge { position:absolute; z-index:40; pointer-events:auto; }
+        .bseas-panel.size-locked .bseas-resize-edge, .bseas-panel.size-locked .bseas-resize-corner { display:none; }
         .bseas-resize-edge.left { left:0; top:0; width:6px; height:100%; cursor:ew-resize; }
         .bseas-resize-edge.right { right:0; top:0; width:6px; height:100%; cursor:ew-resize; }
         .bseas-rz-seg::after { display:none; }
@@ -623,13 +719,64 @@ ${d.overviewWord}概括视频核心主题。
         .bseas-subtitle-item.current-follow { background:rgba(0,174,236,0.1); border-radius:6px; transition:background 0.3s ease; }
         .bseas-opinion-chart { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; margin:14px 0; padding:16px; background:var(--bseas-bg-card); border:1px solid var(--bseas-border); border-radius:var(--bseas-radius-md); }
         .bseas-opinion-chart svg { width:106px; height:106px; flex-shrink:0; }
-        .bseas-opinion-chart .bseas-opinion-chart-center { font-size:11px; font-weight:600; fill:var(--bseas-text-dim); }
+        .bseas-opinion-chart .bseas-opinion-chart-center { font-size:12px; font-weight:600; fill:var(--bseas-text-dim); }
         .bseas-opinion-chart .bseas-opinion-chart-center-value { font-size:14px; font-weight:700; fill:var(--bseas-text); }
-        .bseas-opinion-chart-legend { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px 16px; }
-        .bseas-opinion-chart-item { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--bseas-text-dim); }
-        .bseas-opinion-chart-dot { width:10px; height:10px; border-radius:3px; flex-shrink:0; }
-        .bseas-opinion-chart-value { font-weight:600; color:var(--bseas-text); }
+        /* 图例固定单行：按现有分组数等分列宽（1~3 列），组之间不换行 */
+        .bseas-opinion-chart-legend { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:10px 16px; width:100%; }
+        .bseas-opinion-chart-group { display:flex; flex-direction:column; gap:6px; min-width:0; }
+        .bseas-opinion-chart-group-head { display:grid; grid-template-columns:auto 1fr auto; align-items:center; column-gap:6px; padding:0 0 5px; font-size:12px; font-weight:600; color:var(--bseas-text); border-bottom:1px dashed var(--bseas-border); }
+        .bseas-opinion-chart-group-head::before { content:''; width:10px; height:10px; border-radius:3px; background:var(--g-c); flex-shrink:0; }
+        .bseas-opinion-chart-group-total { font-weight:600; color:var(--bseas-text-dim); white-space:nowrap; }
+        /* 立场行：左列名称在本列内换行，右列占比始终固定在第一行；用三列网格避免 flex 把名称挤成单列 */
+        .bseas-opinion-chart-item { display:grid; grid-template-columns:auto 1fr auto; align-items:start; column-gap:8px; row-gap:2px; font-size:11px; line-height:1.4; color:var(--bseas-text-dim); min-width:0; }
+        .bseas-opinion-chart-item > span:nth-child(2) { grid-column:2; min-width:0; overflow-wrap:anywhere; word-break:break-all; }
+        .bseas-opinion-chart-dot { grid-row:1 / span 2; width:10px; height:10px; border-radius:3px; flex-shrink:0; margin-top:2px; }
+        .bseas-opinion-chart-value { grid-column:3; grid-row:1; font-weight:600; color:var(--bseas-text); white-space:nowrap; flex-shrink:0; }
         .bseas-opinion-chart-error { display:flex; align-items:center; gap:6px; margin:14px 0; padding:10px 14px; font-size:13px; color:var(--bseas-warning-text); background:var(--bseas-warning-bg); border:1px solid var(--bseas-warning-border); border-radius:var(--bseas-radius-sm); }
+        .bseas-fix-spinner { margin-top:14px; color:#f59e0b; font-size:13px; display:flex; align-items:center; gap:6px; }
+        .bseas-lang-modal { max-width:400px; }
+        .bseas-lang-body { padding:16px 20px 8px; }
+        .bseas-lang-desc { font-size:13.5px; color:var(--bseas-text); line-height:1.6; margin-bottom:12px; }
+        /* 逻辑导图：根节点为实心主色胶囊，一级分支按配色区分，子节点沿同一分支色向右展开 */
+        .bseas-mindmap { margin:14px 0; border:1px solid var(--bseas-border); border-radius:var(--bseas-radius-md); background:#fbfdff; overflow:hidden; }
+        /* 淡入动画只在最终渲染时触发一次：流式阶段每次刷新都会重建节点，若始终带动画会反复重播而闪烁 */
+        .bseas-mindmap.is-final { animation:bseas-fadein 0.3s ease; }
+        .bseas-mindmap-head { display:flex; align-items:center; gap:7px; padding:8px 12px 8px 14px; font-size:12px; font-weight:600; color:var(--bseas-text-dim); background:rgba(0,174,236,0.05); border-bottom:1px solid rgba(0,174,236,0.12); }
+        .bseas-mindmap-head svg { width:14px; height:14px; fill:var(--bseas-primary); flex-shrink:0; }
+        .bseas-mindmap-head > span { flex:1; letter-spacing:0.2px; }
+        .bseas-mindmap-head > .bseas-mm-status { flex:none; font-weight:500; letter-spacing:0; color:var(--bseas-text-muted); }
+        /* 生成中的占位骨架：尺寸固定，流式刷新时不跳动 */
+        .bseas-mm-pending { display:flex; align-items:center; gap:8px; padding:20px 16px 20px; }
+        .bseas-mm-pending span { display:block; height:10px; border-radius:5px; background:rgba(0,174,236,0.10); }
+        .bseas-mm-pending span:nth-child(1) { width:32%; }
+        .bseas-mm-pending span:nth-child(2) { width:24%; }
+        .bseas-mm-pending span:nth-child(3) { width:16%; }
+        .bseas-mm-text { min-width:0; white-space:normal; overflow-wrap:anywhere; word-break:break-word; line-height:1.35; }
+        .bseas-mm-tree { padding:14px 16px 16px; --mm-c-soft:rgba(0,174,236,0.4); }
+        /* 根节点（导图标题）与其下的一级节点之间留出间隔，分支连接线向上穿过间隔与根节点相接 */
+        .bseas-mm-tree > .bseas-mm-kids { margin-top:14px; }
+        .bseas-mm-tree > .bseas-mm-kids::before { top:-14px; }
+        .bseas-mm-root { display:inline-flex; align-items:center; max-width:100%; box-sizing:border-box; min-height:28px; padding:6px 14px; border-radius:999px; background:linear-gradient(135deg,#00AEEC,#0096cf); color:#fff; font-size:13.5px; font-weight:700; box-shadow:0 4px 12px rgba(0,174,236,0.28); }
+        .bseas-mm-kids { position:relative; margin-left:10px; padding-left:18px; }
+        .bseas-mm-kids::before { content:''; position:absolute; left:0; top:0; bottom:17px; width:1.5px; border-radius:1px; background:var(--mm-c-soft); }
+        .bseas-mm-item { position:relative; padding:3px 0 3px 18px; }
+        .bseas-mm-item::before { content:''; position:absolute; left:0; top:17px; width:18px; height:1.5px; border-radius:1px; background:var(--mm-c-soft); }
+        .bseas-mm-label { display:inline-flex; align-items:flex-start; gap:7px; max-width:100%; box-sizing:border-box; min-height:28px; padding:5px 10px; border-radius:8px; font-size:13px; color:var(--bseas-text); }
+        .bseas-mm-label .bseas-mm-dot { margin-top:4px; }
+        .bseas-mm-label.lv1 { background:var(--mm-c-tint); font-weight:600; }
+        .bseas-mm-label.lv2, .bseas-mm-label.lv3 { padding:5px 6px 5px 8px; font-weight:500; color:#334155; }
+        .bseas-mm-dot { width:7px; height:7px; border-radius:50%; background:var(--mm-c); flex-shrink:0; }
+        .bseas-mm-label.lv2 .bseas-mm-dot, .bseas-mm-label.lv3 .bseas-mm-dot { width:5px; height:5px; opacity:0.75; }
+        /* 单链导图：编号步骤纵向排列，以竖线串联体现递进 */
+        .bseas-mm-flow { position:relative; padding:12px 16px 16px; }
+        /* 竖线连接首末两个序号圆心：上端 = 上内边距 12 + 步骤内边距 4 + 圆半径 10 */
+        .bseas-mm-flow::before { content:''; position:absolute; left:25.25px; top:26px; bottom:30px; width:1.5px; border-radius:1px; background:rgba(0,174,236,0.3); }
+        .bseas-mm-step { position:relative; display:flex; align-items:center; gap:10px; padding:4px 0; }
+        .bseas-mm-num { position:relative; z-index:1; flex-shrink:0; width:20px; height:20px; border-radius:50%; background:var(--bseas-primary); color:#fff; font-size:11px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 0 0 3px #fbfdff; }
+        .bseas-mm-step-text { flex:1; min-width:0; padding:7px 12px; box-sizing:border-box; background:#fff; border:1px solid var(--bseas-border); border-radius:10px; font-size:13.5px; font-weight:500; color:var(--bseas-text); box-shadow:0 1px 3px rgba(0,0,0,0.05); overflow-wrap:anywhere; word-break:break-word; line-height:1.35; }
+        .bseas-mm-step:last-child .bseas-mm-step-text { border-color:rgba(0,174,236,0.45); background:rgba(0,174,236,0.06); }
+        .bseas-mm-error { margin:12px 16px 0; font-size:12.5px; color:var(--bseas-warning-text); }
+        .bseas-mm-raw { margin:8px 16px 14px; padding:10px 12px; background:#f8fafc; border:1px solid var(--bseas-border); border-radius:var(--bseas-radius-sm); font-size:12px; line-height:1.6; white-space:pre-wrap; word-break:break-word; color:var(--bseas-text); }
         .bseas-jump-btn { position:absolute; top:50%; right:10px; transform:translateY(-50%); width:26px; height:26px; border:none; border-radius:8px; background:#f1f5f9; color:var(--bseas-text-dim); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background 0.2s, color 0.2s; z-index:2; }
         .bseas-jump-btn:hover { background:var(--bseas-primary); color:#ffffff; }
         .bseas-jump-btn svg { width:14px; height:14px; fill:currentColor; }
@@ -779,6 +926,10 @@ ${d.overviewWord}概括视频核心主题。
         .bseas-markdown code { background:#f1f5f9; color:var(--bseas-primary); padding:2px 6px; border-radius:4px; font-size:13.5px; }
         .bseas-markdown blockquote { border-left:4px solid var(--bseas-primary); margin:14px 0; padding:10px 16px; background:#f0f9ff; border-radius:0 var(--bseas-radius-sm) var(--bseas-radius-sm) 0; color:var(--bseas-text-dim); }
         .bseas-markdown hr { border:none; height:1px; background:var(--bseas-border); margin:20px 0; }
+        .bseas-ai-time-jump { display:inline-flex; align-items:center; justify-content:center; margin:0 1px 0 4px; padding:0 4px; border:1px solid #edf2f7; border-radius:4px; background:#f8fafc; color:#94a3b8; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:10px; font-weight:500; line-height:1.55; letter-spacing:0; white-space:nowrap; cursor:pointer; user-select:none; -webkit-user-select:none; appearance:none; -webkit-appearance:none; vertical-align:middle; position:relative; top:-1.5px; transition:background 0.18s, border-color 0.18s, color 0.18s, transform 0.18s; }
+        .bseas-ai-time-jump:hover { background:#f1f5f9; border-color:#e2e8f0; color:#64748b; }
+        .bseas-ai-time-jump:active { transform:scale(0.96); }
+        .bseas-ai-time-jump:focus-visible { outline:2px solid rgba(148,163,184,0.35); outline-offset:1px; }
         .bseas-sp-box { border-radius:var(--bseas-radius-md); padding:16px 20px; margin-bottom:16px; display:flex; flex-direction:column; gap:10px; }
         .bseas-sp-box.status-found { background:linear-gradient(135deg,#fffef7 0%,#fffbeb 100%); border:1px solid var(--bseas-ad-border); box-shadow:0 4px 12px rgba(245,158,11,0.08); }
         .status-found .bseas-sp-header { flex-wrap:nowrap; gap:10px; }
@@ -841,6 +992,11 @@ ${d.overviewWord}概括视频核心主题。
         .bseas-settings-row-action input { min-width: 120px; max-width: 160px; }
         .bseas-settings-stack-label { display:block; font-size:13.5px; font-weight:500; color: var(--bseas-text); margin-bottom:6px; letter-spacing:-0.1px; }
         .bseas-settings-hint { font-size:11.5px; color: var(--bseas-text-muted); margin-top:6px; line-height:1.45; }
+        .bseas-size-inputs { display:flex; align-items:center; gap:8px; }
+        .bseas-size-inputs .bseas-settings-input { flex:1; min-width:0; width:auto; }
+        .bseas-size-x { flex-shrink:0; color:var(--bseas-text-dim); font-size:13px; }
+        .bseas-inline-link { margin-left:6px; color:var(--bseas-primary); cursor:pointer; }
+        .bseas-inline-link:hover { text-decoration:underline; }
         .bseas-settings-input {
             width:100%; padding:10px 12px;
             background: rgba(120,120,128,0.06);
@@ -963,6 +1119,20 @@ ${d.overviewWord}概括视频核心主题。
     let showRawAIText = false;
     let sourceCollapsed = true;
     let currentVideoKey = null;
+    // 同一视频经不同入口打开（稍后再看列表、带 spm_id_from/vd_source 等追踪参数）应共享同一份缓存；
+    // 以 bvid / aid 作为视频身份，忽略无关查询参数与锚点；分 P 视频保留 p 参数区分不同分 P
+    function normalizeVideoKey(href) {
+        const url = String(href || '');
+        const p = url.match(/[?&]p=(\d+)/);
+        const pTag = p ? ':p' + p[1] : '';
+        let m = url.match(/(BV[\w]+)/);
+        if (m) return 'bvid:' + m[1] + pTag;
+        m = url.match(/[?&](?:aid|oid)=(\d+)/);
+        if (m) return 'aid:' + m[1] + pTag;
+        m = url.match(/\bav(\d+)/i);
+        if (m) return 'aid:' + m[1] + pTag;
+        return url;
+    }
     let currentAid = null;
     // 字幕拉取重试：仅对网络/接口异常等瞬时失败自动重试，确实无字幕不重试
     let subtitleFetchRetries = 0;
@@ -1031,11 +1201,17 @@ ${d.overviewWord}概括视频核心主题。
         const result = {};
         for (const key of Object.keys(raw)) {
             const val = raw[key];
+            // 旧版本以完整 URL 作为键，这里归一化为视频身份键；同一视频多条旧记录合并时保留时间戳更新的一条
+            const nk = normalizeVideoKey(key);
             // sig 与 reasoning 必须随条目一起保留：丢失 sig 会误判缓存过期，丢失 reasoning 会让思考入口消失
-            if (typeof val === 'string') result[key] = { prompt: '', summary: val, qa: [], reasoning: '', ts: 0, sig: '' };
+            let entry;
+            if (typeof val === 'string') entry = { prompt: '', summary: val, qa: [], reasoning: '', ts: 0, sig: '' };
             else if (val && typeof val === 'object' && typeof val.summary === 'string') {
-                result[key] = { prompt: typeof val.prompt === 'string' ? val.prompt : '', summary: val.summary, qa: Array.isArray(val.qa) ? val.qa : [], reasoning: typeof val.reasoning === 'string' ? val.reasoning : '', ts: typeof val.ts === 'number' ? val.ts : 0, sig: typeof val.sig === 'string' ? val.sig : '' };
+                entry = { prompt: typeof val.prompt === 'string' ? val.prompt : '', summary: val.summary, qa: Array.isArray(val.qa) ? val.qa : [], reasoning: typeof val.reasoning === 'string' ? val.reasoning : '', ts: typeof val.ts === 'number' ? val.ts : 0, sig: typeof val.sig === 'string' ? val.sig : '' };
             }
+            if (!entry) continue;
+            const prev = result[nk];
+            if (!prev || (entry.ts || 0) >= (prev.ts || 0)) result[nk] = entry;
         }
         return result;
     }
@@ -1051,7 +1227,10 @@ ${d.overviewWord}概括视频核心主题。
             'detail:' + bseas_detail_level,
             'opinion:' + (bseas_opinion_analysis ? 1 : 0),
             'opinionCount:' + bseas_opinion_comments_count,
+            'chart:' + (bseas_opinion_chart ? 1 : 0),
+            'mindmap:' + (bseas_mindmap ? 1 : 0),
             'aiEval:' + (bseas_ai_evaluation ? 1 : 0),
+            'forceEval:' + (bseas_force_eval ? 1 : 0),
             'thinking:' + (bseas_deep_thinking ? 1 : 0),
             'model:' + bseas_platform + '/' + bseas_model
         ].join('|');
@@ -1397,126 +1576,555 @@ ${d.overviewWord}概括视频核心主题。
     }
 
     // ===================== 12. Markdown 渲染 =====================
-    // 舆论图：AI 以 [positive]:20 / [neutral]:50 / [negative]:30 三行输出，此处负责解析、校验与渲染
+    // 舆论图：AI 输出「舆论图」一行 + JSON 立场数组一行，立场数量（2~6）、名称与情感倾向由 AI 决定，颜色由脚本分配：
+    //   舆论图
+    //   [{"name":"支持新规","value":25,"sentiment":"正面"},{"name":"质疑数据","value":60,"sentiment":"负面"}]
+    // 前端校验后按比例归一化到总和 100，再渲染为环形图
     const OPINION_CHART_TOKEN = '<<<BSEAS_OPINION_CHART>>>';
+    // 三个立场色系：正面（绿）、中性（灰）、负面（红）。颜色不由 AI 分配，AI 只标注立场；
+    // 整体沿用初版的浅色调，同一色系内由深到浅区分多个立场，占比最大的用最深的颜色
+    const OPINION_STANCES = {
+        positive: { label: '正面', shades: ['#4fbf7f', '#68cd93', '#84d8a8', '#a0e2bd', '#bcead2', '#d7f2e6'] },
+        neutral: { label: '中性', shades: ['#8e9bb0', '#a3aebd', '#b6c0cd', '#c8d0da', '#d9dfe7', '#e8ecf2'] },
+        negative: { label: '负面', shades: ['#e8827e', '#f0938f', '#f3a39f', '#f6b5b2', '#f9c8c5', '#fcdad8'] },
+    };
+    // 环形图与图例的排列顺序
+    const OPINION_STANCE_ORDER = ['positive', 'neutral', 'negative'];
+    // 立场标注的兼容写法：中文、英文；旧版 color 字段也映射到对应立场（兼容历史缓存）
+    const OPINION_STANCE_ALIASES = { '正面': 'positive', '积极': 'positive', positive: 'positive', '中性': 'neutral', '中立': 'neutral', neutral: 'neutral', '负面': 'negative', '消极': 'negative', negative: 'negative' };
+    const OPINION_LEGACY_COLOR_STANCE = { green: 'positive', gray: 'neutral', yellow: 'neutral', blue: 'neutral', red: 'negative' };
+    const OPINION_MAX_ITEMS = 6;
+    // 兼容旧版缓存的三行格式：[positive]:20 / [neutral]:50 / [negative]:30
     const OPINION_CHART_LINE_RE = /^\s*(?:[-*]\s*)?\*{0,2}\s*\[\s*(positive|neutral|negative)\s*\]\s*\*{0,2}\s*[:：]\s*\*{0,2}\s*(\d{1,3})\s*\*{0,2}\s*%?\s*$/i;
-    const OPINION_CHART_COLORS = { positive: '#5cc98a', neutral: '#a3aebd', negative: '#f0938f' };
-    const OPINION_CHART_FIX_PROMPT = '你没有正确输出舆论图。请只输出三行，严格按以下格式：\n[positive]:正整数\n[neutral]:正整数\n[negative]:正整数\n三个数字之和必须等于 100，不要输出任何其他内容。';
+    const OPINION_CHART_LEGACY = { positive: { name: '正面', stance: 'positive' }, neutral: { name: '中性', stance: 'neutral' }, negative: { name: '负面', stance: 'negative' } };
+    // 「舆论图」标签行：允许标题、引用、列表、加粗等前缀修饰，冒号可有可无
+    const OPINION_CHART_LABEL_RE = /^\s*(?:>\s*)?(?:#{1,6}\s*)?(?:[-*]\s+)?(?:\*{0,2}|_{0,2})\s*舆论图\s*(?:\*{0,2}|_{0,2})\s*[:：]?\s*$/;
+    // 标签与数组同行：舆论图：[...]
+    const OPINION_CHART_INLINE_RE = /^\s*(?:#{1,6}\s*)?(?:[-*]\s+)?(?:\*{0,2}|_{0,2})\s*舆论图\s*(?:\*{0,2}|_{0,2})\s*[:：]\s*\[/;
+    // 立场 JSON 数组行（流式未解析完成前先隐藏原文，避免正文闪现原始 JSON）
+    const OPINION_CHART_JSON_RE = /^\s*(?:```[a-z]*)?\s*\[\s*\{\s*"name"\s*:[\s\S]*\}\s*\]\s*(?:```)?\s*$/;
+    const OPINION_CHART_FIX_PROMPT = '你没有正确输出舆论图（最常见的原因是 name 达到 5 个字及以上，或 sentiment 不是“正面”“中性”“负面”三者之一）。请只输出一行 JSON 数组，严格按以下格式：\n[{"name":"支持新规","value":60,"sentiment":"正面"},{"name":"反对下架","value":40,"sentiment":"负面"}]\n其中 name 必须是 2~4 个中文字，写法为「2 字立场词 + 2 字对象」（如“支持新规”“反对下架”“质疑数据”），达到 5 个字即为错误输出。请把每个过长的名称压缩到 4 个字以内：删掉多余修饰，只保留立场词和二字对象，不要保留原短语，话题细节已在上文说明，无需写进 name。sentiment 为该立场的情感倾向，只能是“正面”“中性”“负面”三者之一，颜色由脚本自动分配，不要输出 color 字段。共 2-6 个立场；value 为正整数且之和等于 100。不要输出任何其他内容。';
+    // 中文名称最多 4 个字；达到该字数视为格式错误，触发修正
+    const OPINION_NAME_REJECT_LEN = 5;
+    // 中文名称：含汉字且不含日文假名、韩文（源语言输出时不套用中文字数规则）
+    const OPINION_HAN_RE = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
+    const OPINION_KANA_HANGUL_RE = /[\u3040-\u30ff\uac00-\ud7af]/;
+    function isChineseOpinionName(name) {
+        return OPINION_HAN_RE.test(name) && !OPINION_KANA_HANGUL_RE.test(name);
+    }
 
-    function parseOpinionChartValues(text) {
-        const found = {};
-        const lines = String(text || '').split('\n');
+    // 将一组占比按比例归一化到总和 100；最大余数法保证取整后之和仍精确为 100
+    function normalizeOpinionValues(values) {
+        const sum = values.reduce((s, v) => s + v, 0);
+        if (!(sum > 0)) return null;
+        const raw = values.map(v => v * 100 / sum);
+        const out = raw.map(Math.floor);
+        const order = raw.map((v, i) => ({ i, frac: v - Math.floor(v) })).sort((a, b) => b.frac - a.frac);
+        let rest = 100 - out.reduce((s, v) => s + v, 0);
+        for (let k = 0; rest > 0 && order.length; k = (k + 1) % order.length, rest--) out[order[k].i]++;
+        return out;
+    }
+    // 校验单个立场对象：名称非空、占比为正数、立场为正面/中性/负面之一（兼容旧版 color 字段）；不做归一化
+    function toOpinionItem(it, strict = true) {
+        if (!it || typeof it !== 'object') return null;
+        const name = String(it.name == null ? '' : it.name).trim();
+        const value = parseFloat(it.value);
+        if (!name || !isFinite(value) || value <= 0) return null;
+        const raw = String(it.sentiment != null ? it.sentiment : (it.stance != null ? it.stance : '')).trim().toLowerCase();
+        let stance = OPINION_STANCE_ALIASES[raw] || null;
+        if (!stance && it.color != null) stance = OPINION_LEGACY_COLOR_STANCE[String(it.color).toLowerCase().trim()] || null;
+        // 展示缓存时缺少立场标注的立场按中性处理，保证图表仍可显示
+        if (!stance) { if (strict) return null; stance = 'neutral'; }
+        return { name: name.slice(0, 12), value, stance };
+    }
+    // 校验并规范化立场列表：丢弃非法项、限制最多 6 个、占比归一化，并按立场分配颜色。
+    // strict（默认为真）还检查两项格式规则，不满足则返回 null（生成时的校验据此触发修正）；
+    // 展示缓存时以 strict=false 调用，只做兜底修正而不报错：
+    //   1. 每个立场必须标注正面/中性/负面；2. 中文名称不能达到 5 个字
+    // 颜色规则：正面=绿色系、中性=灰色系、负面=红色系；同一色系内占比最大的用最深的颜色，依次变浅。
+    // 输出顺序固定为正面、中性、负面，环形图从 12 点钟方向按此顺序顺时针排列
+    function sanitizeOpinionItems(list, strict = true) {
+        if (!Array.isArray(list)) return null;
+        const mapped = list.map(it => toOpinionItem(it, strict));
+        // 严格校验时任何一个立场不合规都打回整张图，避免悄悄丢掉一个立场后占比失真
+        if (strict && mapped.some(x => !x)) return null;
+        const items = mapped.filter(Boolean);
+        if (!items.length) return null;
+        if (items.length > OPINION_MAX_ITEMS) { items.sort((a, b) => b.value - a.value); items.length = OPINION_MAX_ITEMS; }
+        if (strict && items.some(it => isChineseOpinionName(it.name) && it.name.length >= OPINION_NAME_REJECT_LEN)) return null;
+        const normalized = normalizeOpinionValues(items.map(it => it.value));
+        if (!normalized) return null;
+        items.forEach((it, i) => { it.value = normalized[i]; });
+        items.sort((a, b) => (OPINION_STANCE_ORDER.indexOf(a.stance) - OPINION_STANCE_ORDER.indexOf(b.stance)) || (b.value - a.value));
+        const counters = {};
+        items.forEach(it => {
+            const shades = OPINION_STANCES[it.stance].shades;
+            const idx = Math.min(counters[it.stance] || 0, shades.length - 1);
+            counters[it.stance] = idx + 1;
+            it.color = shades[idx];
+        });
+        return items;
+    }
+    // 从一段文本中提取 JSON 立场数组；整体解析失败时退化为逐个对象解析
+    function parseOpinionItemsFromText(text, strict = true) {
+        const s = String(text || '');
+        const a = s.indexOf('['), b = s.lastIndexOf(']');
+        if (a < 0 || b <= a) return null;
+        let body = s.slice(a, b + 1).trim();
+        // 模型偶尔用单引号输出 JSON，统一替换为双引号
+        if (!body.includes('"') && body.includes("'")) body = body.replace(/'/g, '"');
+        try {
+            const items = sanitizeOpinionItems(JSON.parse(body), strict);
+            if (items) return items;
+        } catch (e) {}
+        const items = [];
+        const re = /\{[^{}]*\}/g;
+        let m;
+        while ((m = re.exec(body))) {
+            let obj = null;
+            try { obj = JSON.parse(m[0]); } catch (e) {}
+            // 单个对象内混用单引号时再尝试一次
+            if (!obj && m[0].includes("'")) { try { obj = JSON.parse(m[0].replace(/'/g, '"')); } catch (e) {} }
+            if (obj) {
+                const one = toOpinionItem(obj, strict);
+                if (!one && strict) return null;
+                if (one) items.push(one);
+            }
+        }
+        return items.length ? sanitizeOpinionItems(items, strict) : null;
+    }
+    // 在全文中定位舆论图：优先新格式（标签行 + JSON 数组），其次旧版三行格式
+    // 返回 { items, start, end } 或 { items: null, legacyLines: [...] }；未找到返回 null
+    function findOpinionChart(lines, strict = true) {
         let inCode = false;
-        for (const line of lines) {
-            if (line.trim().startsWith('```')) { inCode = !inCode; continue; }
+        for (let i = 0; i < lines.length; i++) {
+            const t = lines[i].trim();
+            if (t.startsWith('```')) { inCode = !inCode; continue; }
+            // 代码块内的标签行同样识别：模型可能把舆论图整体包进代码块
+            if (!OPINION_CHART_LABEL_RE.test(t)) {
+                if (OPINION_CHART_INLINE_RE.test(t)) {
+                    const inline = parseOpinionItemsFromText(t, strict);
+                    return inline ? { items: inline, start: i, end: i } : { items: null, start: i, end: i };
+                }
+                continue;
+            }
+            // 标签行内联了数组
+            let hit = t.includes('[') ? parseOpinionItemsFromText(t, strict) : null;
+            if (hit) return { items: hit, start: i, end: i };
+            let legacyFollows = false;
+            for (let j = i + 1; j < Math.min(lines.length, i + 8); j++) {
+                // 数组行前可能带有列表符号（如「- [...]」），先剥掉再判断
+                const u = lines[j].trim().replace(/^[-*+]\s+(?=\[)/, '');
+                if (!u || u.startsWith('```')) continue;
+                // 标签下方是旧版三行格式：交给后面的旧格式解析
+                if (OPINION_CHART_LINE_RE.test(u)) { legacyFollows = true; break; }
+                if (u.startsWith('[')) { hit = parseOpinionItemsFromText(u, strict); return hit ? { items: hit, start: i, end: j } : { items: null, start: i, end: j }; }
+                // 遇到下一个板块的标题或分割线仍未出现数组，视为缺失
+                if (u.startsWith('#') || /^---+$/.test(u)) break;
+            }
+            if (legacyFollows) break;
+            // 标签之后暂无数组（流式未完成或模型漏输出）
+            return { items: null, start: i, end: i };
+        }
+        // 缺少「舆论图」标签行但出现了立场数组
+        for (let i = 0; i < lines.length; i++) {
+            if (OPINION_CHART_JSON_RE.test(lines[i])) {
+                const hit = parseOpinionItemsFromText(lines[i], strict);
+                return hit ? { items: hit, start: i, end: i } : { items: null, start: i, end: i };
+            }
+        }
+        // 旧版三行格式
+        const found = {}, idx = [];
+        inCode = false;
+        for (let i = 0; i < lines.length; i++) {
+            const t = lines[i].trim();
+            if (t.startsWith('```')) { inCode = !inCode; continue; }
             if (inCode) continue;
-            const m = line.match(OPINION_CHART_LINE_RE);
+            const m = t.match(OPINION_CHART_LINE_RE);
             if (!m) continue;
             const key = m[1].toLowerCase();
             if (Object.prototype.hasOwnProperty.call(found, key)) return null;
             found[key] = parseInt(m[2], 10);
+            idx.push(i);
         }
-        for (const k of OPINION_CHART_KEYS) {
-            const v = found[k];
-            if (typeof v !== 'number' || !isFinite(v) || v < 0 || v > 100) return null;
-        }
-        const sum = OPINION_CHART_KEYS.reduce((s, k) => s + found[k], 0);
-        if (sum !== 100) return null;
-        return found;
+        if (!idx.length) return null;
+        if (idx.length !== Object.keys(OPINION_CHART_LEGACY).length) return { items: null, legacyLines: idx };
+        const items = sanitizeOpinionItems(Object.keys(OPINION_CHART_LEGACY).map(k => ({ name: OPINION_CHART_LEGACY[k].name, value: found[k], stance: OPINION_CHART_LEGACY[k].stance })));
+        return { items, legacyLines: idx };
     }
-    function stripOpinionChartLines(text) {
-        const lines = String(text || '').split('\n');
+    function parseOpinionChartValues(text, strict = true) {
+        const found = findOpinionChart(String(text || '').replace(/\r\n/g, '\n').split('\n'), strict);
+        return found ? found.items : null;
+    }
+    // 从摘要中剥离舆论图数据并替换为占位符，供 markdown 渲染后挂载图表
+    function extractOpinionChart(summary, strict = true) {
+        const lines = String(summary || '').replace(/\r\n/g, '\n').split('\n');
+        const found = findOpinionChart(lines, strict);
+        const drop = new Set();
+        if (found) {
+            if (found.legacyLines) found.legacyLines.forEach(i => drop.add(i));
+            else {
+                for (let i = found.start; i <= found.end; i++) drop.add(i);
+                // 模型把舆论图包进代码块时，连同首尾围栏一并移除，避免残留空代码块
+                const before = (lines[found.start - 1] || '').trim(), after = (lines[found.end + 1] || '').trim();
+                if (before.startsWith('```') && after.startsWith('```')) { drop.add(found.start - 1); drop.add(found.end + 1); }
+            }
+        }
         const kept = [];
-        let had = false;
-        for (const line of lines) {
-            if (OPINION_CHART_LINE_RE.test(line)) { had = true; continue; }
-            kept.push(line);
+        let inserted = false, inCode = false;
+        for (let i = 0; i < lines.length; i++) {
+            const t = lines[i].trim();
+            if (t.startsWith('```')) { inCode = !inCode; if (!drop.has(i)) kept.push(lines[i]); continue; }
+            if (drop.has(i) || (!inCode && OPINION_CHART_LINE_RE.test(t))) {
+                if (!inserted) { kept.push(OPINION_CHART_TOKEN); inserted = true; }
+                continue;
+            }
+            kept.push(lines[i]);
         }
-        return { text: kept.join('\n'), had };
+        return { status: found && found.items ? 'ok' : 'error', data: found ? found.items : null, text: kept.join('\n'), had: inserted };
     }
+    // 舆论图应位于舆论分析的结尾、AI评价（若有）之前：
+    // 1. 原输出中的舆论图（含格式错误的）位于 AI评价 之前时，修正结果插回原位置；
+    // 2. 否则插到「## AI评价」标题及其上方分割线之前；
+    // 3. 没有 AI评价 时插到广告行之前，仍没有则放在末尾
     function insertOpinionChartBlock(text, block) {
         const lines = String(text || '').split('\n');
+        const isToken = l => l.trim() === OPINION_CHART_TOKEN;
+        let evalIdx = -1;
+        for (let i = 0; i < lines.length; i++) {
+            if (/^#{2,3}\s*AI\s*评价/.test(lines[i].trim())) { evalIdx = i; break; }
+        }
+        const at = lines.findIndex(isToken);
+        if (at >= 0 && (evalIdx < 0 || at < evalIdx)) { lines.splice(at, 1, block); return lines.join('\n'); }
+        // 在 idx 之前插入：去掉 idx 上方的连续空行，保证舆论图前后各留一个空行
+        const insertBefore = idx => {
+            let k = idx;
+            while (k > 0 && lines[k - 1].trim() === '') k--;
+            const out = lines.slice(0, k).filter(l => !isToken(l));
+            if (k > 0) out.push('');
+            out.push(block, '');
+            for (let i = idx; i < lines.length; i++) if (!isToken(lines[i])) out.push(lines[i]);
+            return out.join('\n');
+        };
+        if (evalIdx >= 0) {
+            // 跳过标题上方的空行与分割线，使舆论图留在舆论分析板块内
+            let j = evalIdx;
+            while (j > 0 && lines[j - 1].trim() === '') j--;
+            if (j > 0 && /^-{3,}$/.test(lines[j - 1].trim())) j--;
+            return insertBefore(j);
+        }
         let idx = -1;
         for (let i = lines.length - 1; i >= 0; i--) {
             const t = lines[i].trim();
             if (t.includes('[AD]') || (t.startsWith('###') && t.includes('广告时间'))) { idx = i; break; }
         }
-        if (idx < 0) return String(text || '').replace(/\s+$/, '') + '\n\n' + block;
-        lines.splice(idx, 0, block);
-        return lines.join('\n');
-    }
-    function extractOpinionChart(summary) {
-        const values = parseOpinionChartValues(summary);
-        const lines = String(summary || '').split('\n');
-        const kept = [];
-        let tokenInserted = false;
-        let inCode = false;
-        for (const line of lines) {
-            if (line.trim().startsWith('```')) { inCode = !inCode; kept.push(line); continue; }
-            if (!inCode && OPINION_CHART_LINE_RE.test(line)) {
-                if (!tokenInserted) { kept.push(OPINION_CHART_TOKEN); tokenInserted = true; }
-                continue;
-            }
-            kept.push(line);
+        if (idx < 0) {
+            const body = lines.filter(l => !isToken(l)).join('\n').replace(/\s+$/, '');
+            return (body ? body + '\n\n' : '') + block;
         }
-        return { status: values ? 'ok' : 'error', data: values, text: kept.join('\n'), had: tokenInserted };
+        // 广告数据行在标题下方时，插到标题之前
+        let h = idx;
+        while (h > 0 && lines[h - 1].trim() === '') h--;
+        if (h > 0 && /^#{2,3}\s*广告时间/.test(lines[h - 1].trim())) idx = h - 1;
+        return insertBefore(idx);
     }
+    // 环形图按立场逐段绘制为独立的圆弧路径，分割线为径向短线。
     function buildOpinionChartHtml(data) {
-        const R = 42;
-        const C = 2 * Math.PI * R;
-        let offset = 0;
-        const segs = OPINION_CHART_KEYS.map(k => {
-            const v = data[k] || 0;
-            const len = C * v / 100;
-            const seg = `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${OPINION_CHART_COLORS[k]}" stroke-width="13" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 50 50)"></circle>`;
-            offset += len;
-            return seg;
+        const R = 42, W = 13;
+        // 角度以 12 点钟方向为 0°、顺时针为正
+        const polar = (deg, r) => {
+            const a = (deg - 90) * Math.PI / 180;
+            return [(50 + r * Math.cos(a)).toFixed(3), (50 + r * Math.sin(a)).toFixed(3)];
+        };
+        let pos = 0;
+        const segs = data.map(it => {
+            const start = pos * 3.6, sweep = it.value * 3.6;
+            pos += it.value;
+            const stroke = `fill="none" stroke="${it.color}" stroke-width="${W}"`;
+            // 占满整圈时直接画整圆，避免起止点重合的零长度圆弧
+            if (it.value >= 100) return `<circle cx="50" cy="50" r="${R}" ${stroke}></circle>`;
+            const [x0, y0] = polar(start, R), [x1, y1] = polar(start + sweep, R);
+            return `<path d="M ${x0} ${y0} A ${R} ${R} 0 ${sweep > 180 ? 1 : 0} 1 ${x1} ${y1}" ${stroke} stroke-linecap="butt"></path>`;
         }).join('');
-        // 相邻扇区之间叠加细白分割线 避免交界处有视觉立体高度感
+        // 相邻扇区之间叠加细白分割线，避免交界处有视觉立体高度感
         // 分割线放在每个可见扇区的起始角度上：零宽扇区不占线段，但其两侧的可见扇区仍需分隔
-        const visibleCount = OPINION_CHART_KEYS.filter(k => (data[k] || 0) > 0).length;
-        const boundaries = [];
-        if (visibleCount > 1) {
-            let pos = 0;
-            for (const k of OPINION_CHART_KEYS) {
-                const v = data[k] || 0;
-                if (v > 0) boundaries.push(pos);
-                pos += v;
+        const dividers = [];
+        if (data.length > 1) {
+            pos = 0;
+            for (const it of data) {
+                if (it.value > 0) {
+                    const [x0, y0] = polar(pos * 3.6, R - W / 2), [x1, y1] = polar(pos * 3.6, R + W / 2);
+                    dividers.push(`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#ffffff" stroke-width="1.6"></line>`);
+                }
+                pos += it.value;
             }
         }
-        const dividers = boundaries.map(p => {
-            const pos = C * p / 100;
-            return `<circle cx="50" cy="50" r="${R}" fill="none" stroke="#ffffff" stroke-width="13" stroke-dasharray="1.6 ${(C - 1.6).toFixed(2)}" stroke-dashoffset="${(1.6 / 2 - pos).toFixed(2)}" transform="rotate(-90 50 50)"></circle>`;
-        }).join('');
-        const top = OPINION_CHART_KEYS.reduce((a, b) => (data[a] >= data[b] ? a : b), OPINION_CHART_KEYS[0]);
-        const legend = OPINION_CHART_KEYS.map(k => `<div class="bseas-opinion-chart-item"><span class="bseas-opinion-chart-dot" style="background:${OPINION_CHART_COLORS[k]};"></span><span>${OPINION_CHART_LABELS[k]}</span><span class="bseas-opinion-chart-value">${data[k]}%</span></div>`).join('');
-        return `<div class="bseas-opinion-chart"><svg viewBox="0 0 100 100" role="img" aria-label="舆论倾向占比">${segs}${dividers}<text x="50" y="47" text-anchor="middle" class="bseas-opinion-chart-center">${OPINION_CHART_LABELS[top]}</text><text x="50" y="62" text-anchor="middle" class="bseas-opinion-chart-center-value">${data[top]}%</text></svg><div class="bseas-opinion-chart-legend">${legend}</div></div>`;
+        // 环形中央显示占比最大的立场倾向（正面/中性/负面）及其合计占比
+        const totals = {};
+        data.forEach(it => { totals[it.stance] = (totals[it.stance] || 0) + it.value; });
+        const topStance = OPINION_STANCE_ORDER.slice().sort((a, b) => (totals[b] || 0) - (totals[a] || 0))[0];
+        // 图例按正面、中性、负面分组
+        const itemHtml = it => `<div class="bseas-opinion-chart-item"><span class="bseas-opinion-chart-dot" style="background:${it.color};"></span><span>${escapeHtml(it.name)}</span><span class="bseas-opinion-chart-value">${it.value}%</span></div>`;
+        const legend = OPINION_STANCE_ORDER.filter(k => totals[k]).map(k => `<div class="bseas-opinion-chart-group"><div class="bseas-opinion-chart-group-head" style="--g-c:${OPINION_STANCES[k].shades[0]}"><span>${OPINION_STANCES[k].label}</span><span class="bseas-opinion-chart-group-total">${totals[k]}%</span></div>${data.filter(it => it.stance === k).map(itemHtml).join('')}</div>`).join('');
+        return `<div class="bseas-opinion-chart"><svg viewBox="0 0 100 100" role="img" aria-label="舆论倾向占比">${segs}${dividers.join('')}<text x="50" y="47" text-anchor="middle" class="bseas-opinion-chart-center" style="fill:${OPINION_STANCES[topStance].shades[0]}">${OPINION_STANCES[topStance].label}</text><text x="50" y="62" text-anchor="middle" class="bseas-opinion-chart-center-value">${totals[topStance]}%</text></svg><div class="bseas-opinion-chart-legend">${legend}</div></div>`;
     }
-    function renderAISummaryInto(el, md) {
-        if (!el) return;
-        const parsed = extractOpinionChart(md);
-        safeSetInnerHTML(el, markdownToHtml(parsed.text));
-        renderLatex(el, parsed.text);
-        // 仅在 AI 确实输出过舆论图行但格式非法时提示错误；从未请求/旧版本缓存不提示
+    function mountOpinionChart(el, parsed, streaming) {
+        // 仅在 AI 确实输出过舆论图但格式非法时提示错误；从未请求/旧版本缓存不提示
         if (parsed.status !== 'ok' && !parsed.had) return;
         const slot = el.querySelector('.bseas-opinion-chart-slot');
+        // 流式阶段数组尚未写完时先不渲染，避免闪现错误提示
+        if (parsed.status !== 'ok' && streaming) { if (slot) slot.remove(); return; }
         const html = parsed.status === 'ok'
             ? buildOpinionChartHtml(parsed.data)
             : '<div class="bseas-opinion-chart-error"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5"></path><path d="M12 16.5v.01"></path></svg>舆论图数据错误</div>';
         if (slot) { slot.insertAdjacentHTML('afterend', html); slot.remove(); }
         else el.insertAdjacentHTML('beforeend', html);
     }
+
+    // 逻辑导图：AI 以 Mermaid mindmap 语法（缩进表示层级）输出，这里只解析其中的纯文本子集并自行渲染，
+    // 不加载 mermaid 本体，避免在 B 站页面引入数 MB 的依赖。
+    // 摘要中可以出现多张导图（视频总结、AI 评价各一张），每张替换为带序号的占位符，markdown 渲染后再逐张挂载
+    const MINDMAP_TOKEN_PREFIX = '<<<BSEAS_MINDMAP:';
+    const MINDMAP_TOKEN_RE = /^<<<BSEAS_MINDMAP:(\d+)>>>/;
+    const MINDMAP_MAX_COUNT = 4;
+    // 导图上方的标题行（与导图卡片自带标题重复，渲染时移除）；允许标题、引用、列表符号、加粗、冒号等修饰
+    const MINDMAP_HEAD_RE = /^\s*(?:>\s*)?(?:#{1,6}\s*)?(?:[-*+]\s+)?(?:\*{0,2}|_{0,2})\s*(?:逻辑导图|逻辑思维导图|逻辑图|思维导图)\s*(?:\*{0,2}|_{0,2})\s*[:：]?\s*$/;
+    // 一级分支配色：实色圆点、半透明连线、浅色底
+    const MINDMAP_PALETTE = [
+        { c: '#0ea5e9', soft: 'rgba(14,165,233,0.35)', tint: 'rgba(14,165,233,0.10)' },
+        { c: '#10b981', soft: 'rgba(16,185,129,0.35)', tint: 'rgba(16,185,129,0.10)' },
+        { c: '#8b5cf6', soft: 'rgba(139,92,246,0.32)', tint: 'rgba(139,92,246,0.10)' },
+        { c: '#f59e0b', soft: 'rgba(245,158,11,0.40)', tint: 'rgba(245,158,11,0.12)' },
+        { c: '#ec4899', soft: 'rgba(236,72,153,0.32)', tint: 'rgba(236,72,153,0.10)' },
+        { c: '#14b8a6', soft: 'rgba(20,184,166,0.35)', tint: 'rgba(20,184,166,0.10)' }
+    ];
+    const MINDMAP_ICON_SVG = '<svg viewBox="0 0 24 24"><path d="M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3h7zM7 9H4V5h3v4zm10 6h3v4h-3v-4zm0-10h3v4h-3V5z"/></svg>';
+    // 去掉 mindmap 的形状符号、图标/类名与引号，只保留节点文字（形状前允许带 id 前缀，如 root((核心))）
+    function cleanMindmapLabel(t) {
+        t = t.replace(/\s*::\s*[\w-]+(\(.*\))?\s*$/, '').trim();
+        let m;
+        if ((m = t.match(/^(?:[\w-]+)?\(\((.*)\)\)$/))) t = m[1];
+        else if ((m = t.match(/^(?:[\w-]+)?\{\{(.*)\}\}$/))) t = m[1];
+        else if ((m = t.match(/^(?:[\w-]+)?\(\s*(.*?)\s*\)$/))) t = m[1];
+        else if ((m = t.match(/^(?:[\w-]+)?\[\s*(.*?)\s*\]$/))) t = m[1];
+        else if ((m = t.match(/^(?:[\w-]+)?\)\)(.*?)\(\($/))) t = m[1];
+        else if ((m = t.match(/^(?:[\w-]+)?\)(.*?)\($/))) t = m[1];
+        t = t.replace(/^"(.*)"$/, '$1').replace(/[*_]{1,3}/g, '').replace(/\s+/g, ' ').trim();
+        return t.slice(0, 40);
+    }
+    // 解析 mindmap 源码为树：首个节点为根，其余节点按缩进挂到最近的更浅层级下
+    function parseMindmapSource(src) {
+        const nodes = [];
+        let started = false;
+        for (const raw of String(src || '').replace(/\r\n/g, '\n').split('\n')) {
+            const line = raw.replace(/\t/g, '  ');
+            const t = line.trim();
+            if (!t) continue;
+            if (!started) {
+                started = true;
+                if (/^mindmap$/i.test(t)) continue;
+            }
+            const label = cleanMindmapLabel(t);
+            if (label) nodes.push({ indent: line.match(/^ */)[0].length, label });
+        }
+        if (nodes.length < 2) return null;
+        const root = { label: nodes[0].label, children: [] };
+        const stack = [{ indent: -1, node: root }];
+        let depth = 1;
+        for (let i = 1; i < nodes.length; i++) {
+            while (stack.length > 1 && nodes[i].indent <= stack[stack.length - 1].indent) stack.pop();
+            const node = { label: nodes[i].label, children: [] };
+            stack[stack.length - 1].node.children.push(node);
+            stack.push({ indent: nodes[i].indent, node });
+            depth = Math.max(depth, stack.length);
+        }
+        return { root, count: nodes.length, depth };
+    }
+    // 在行数组中定位 mindmap 块：优先 ```mermaid 围栏块，其次是未加围栏的 mindmap 起始行。
+    // open 表示该块在文本末尾尚未结束（流式仍在写入），由调用方决定是否渲染
+    function findMindmap(lines, streaming) {
+        let inFence = false, fenceLang = '', buf = [], start = -1;
+        // 仅接受 mermaid 围栏，或正文首行即为 mindmap 声明的围栏块
+        const isMindmapFence = body => {
+            const firstLine = (body.match(/^\s*(\S[^\n]*)/) || [''])[0].trim().toLowerCase();
+            return (fenceLang === 'mermaid' || firstLine === 'mindmap') && /^\s*mindmap\b/m.test(body);
+        };
+        for (let i = 0; i < lines.length; i++) {
+            const t = lines[i].trim();
+            const fence = t.match(/^(`{3,})\s*([\w-]*)\s*$/);
+            if (fence) {
+                if (!inFence) { inFence = true; fenceLang = fence[2].toLowerCase(); buf = []; start = i; continue; }
+                const body = buf.join('\n');
+                inFence = false;
+                if (isMindmapFence(body)) return { src: body, start, end: i, fenced: true, open: false };
+                buf = [];
+                continue;
+            }
+            if (inFence) { buf.push(lines[i]); continue; }
+            if (/^mindmap\s*$/i.test(t)) {
+                // 持续收集其后缩进的行；空行后若紧跟非缩进行（如 --- 或下一板块标题）则结束
+                let j = i + 1;
+                for (; j < lines.length; j++) {
+                    const u = lines[j];
+                    if (!u.trim()) { if (j + 1 < lines.length && lines[j + 1].trim() && !/^\s/.test(lines[j + 1])) break; continue; }
+                    if (!/^\s/.test(u) || /^(`{3,})/.test(u.trim())) break;
+                }
+                // 块一直延伸到文本末尾：流式阶段视为仍在写入，否则视为已结束
+                return { src: lines.slice(i, j).join('\n'), start: i, end: j - 1, fenced: false, open: !!(streaming && j >= lines.length) };
+            }
+        }
+        // 围栏未闭合：流式阶段先按「尚未写完的导图」处理
+        // 流式结束后仍未闭合则视为在文末隐式闭合
+        if (inFence && isMindmapFence(buf.join('\n'))) return { src: buf.join('\n'), start, end: lines.length - 1, fenced: true, open: !!streaming };
+        return null;
+    }
+    // 从摘要中剥离第一处 mindmap 块并替换为带序号的占位符
+    // status：none 未找到 / pending 流式写入中 / ok 解析成功 / error 解析失败
+    function extractMindmap(text, streaming, index) {
+        const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+        const found = findMindmap(lines, streaming);
+        if (!found) return { status: 'none', tree: null, text: lines.join('\n'), had: false, src: '', open: false };
+        const tree = parseMindmapSource(found.src);
+        const kept = [];
+        let tokenAt = -1;
+        for (let i = 0; i < lines.length; i++) {
+            if (i === found.start) { tokenAt = kept.length; kept.push(MINDMAP_TOKEN_PREFIX + (index || 0) + '>>>'); continue; }
+            if (i > found.start && i <= found.end) continue;
+            kept.push(lines[i]);
+        }
+        // 移除紧邻导图上方的「### 逻辑导图」标题行（以及模型多写的列表式标题），避免与卡片标题重复
+        for (let k = tokenAt - 1; k >= 0; k--) {
+            if (!kept[k].trim()) continue;
+            if (!MINDMAP_HEAD_RE.test(kept[k].trim())) break;
+            kept.splice(k, 1);
+        }
+        const src = found.src.trim();
+        const status = (found.open && streaming) ? 'pending' : (tree ? 'ok' : 'error');
+        return { status, tree: tree || null, text: kept.join('\n'), had: true, src, open: !!found.open };
+    }
+    // 剥离摘要中的全部 mindmap 块（视频总结与 AI 评价中各可能出现一张）
+    function extractMindmaps(text, streaming) {
+        const list = [];
+        let rest = text;
+        for (let i = 0; i < MINDMAP_MAX_COUNT; i++) {
+            const r = extractMindmap(rest, streaming, i);
+            if (r.status === 'none') break;
+            list.push(r);
+            rest = r.text;
+        }
+        return { list, text: rest };
+    }
+    function isSingleChain(root) {
+        let n = root, count = 0;
+        while (n) { count++; if (n.children.length > 1) return false; n = n.children[0]; }
+        return count >= 3;
+    }
+    function buildMindmapNodeHtml(node, level, colorIdx) {
+        const color = MINDMAP_PALETTE[colorIdx % MINDMAP_PALETTE.length];
+        const kids = node.children.length
+            ? `<div class="bseas-mm-kids">${node.children.map(c => buildMindmapNodeHtml(c, level + 1, colorIdx)).join('')}</div>`
+            : '';
+        return `<div class="bseas-mm-item" style="--mm-c:${color.c};--mm-c-soft:${color.soft};--mm-c-tint:${color.tint};"><div class="bseas-mm-label lv${Math.min(level, 3)}"><span class="bseas-mm-dot"></span><span class="bseas-mm-text">${escapeHtml(node.label)}</span></div>${kids}</div>`;
+    }
+    function buildMindmapTreeHtml(root) {
+        const kids = root.children.length
+            ? `<div class="bseas-mm-kids">${root.children.map((c, i) => buildMindmapNodeHtml(c, 1, i)).join('')}</div>`
+            : '';
+        return `<div class="bseas-mm-tree"><div class="bseas-mm-root"><span class="bseas-mm-text">${escapeHtml(root.label)}</span></div>${kids}</div>`;
+    }
+    // 单链导图：每个节点只有一个子节点，按编号纵向排列以体现单线递进
+    function buildMindmapChainHtml(root) {
+        const steps = [];
+        for (let n = root; n; n = n.children[0]) steps.push(n.label);
+        return `<div class="bseas-mm-flow">${steps.map((label, i) => `<div class="bseas-mm-step"><span class="bseas-mm-num">${i + 1}</span><span class="bseas-mm-step-text">${escapeHtml(label)}</span></div>`).join('')}</div>`;
+    }
+    function buildMindmapHeadHtml(status) {
+        return `<div class="bseas-mindmap-head">${MINDMAP_ICON_SVG}<span>逻辑导图</span>${status ? `<span class="bseas-mm-status">${status}</span>` : ''}</div>`;
+    }
+    // streaming 为真时不带淡入动画
+    function buildMindmapHtml(tree, streaming) {
+        const chain = isSingleChain(tree.root);
+        return `<div class="bseas-mindmap${streaming ? '' : ' is-final'}" data-mode="${chain ? 'chain' : 'tree'}">${buildMindmapHeadHtml()}${chain ? buildMindmapChainHtml(tree.root) : buildMindmapTreeHtml(tree.root)}</div>`;
+    }
+    // 流式写入中的导图
+    function buildMindmapPendingHtml() {
+        return `<div class="bseas-mindmap is-pending" data-mode="pending">${buildMindmapHeadHtml('生成中…')}<div class="bseas-mm-pending"><span></span><span></span><span></span></div></div>`;
+    }
+    function buildMindmapErrorHtml(src) {
+        return `<div class="bseas-mindmap is-final" data-mode="error">${buildMindmapHeadHtml()}<div class="bseas-mm-error">导图格式无法解析，以下为原始代码</div><pre class="bseas-mm-raw">${escapeHtml(src)}</pre></div>`;
+    }
+    // 把各张导图挂到对应的占位符上
+    function mountMindmaps(el, list, streaming) {
+        el.querySelectorAll('.bseas-mindmap-slot').forEach(slot => {
+            const parsed = list[parseInt(slot.getAttribute('data-mm'), 10)] || null;
+            if (parsed) {
+                let html = '';
+                if (parsed.status === 'ok') html = buildMindmapHtml(parsed.tree, streaming);
+                else if (parsed.status === 'pending') html = buildMindmapPendingHtml();
+                // 流式阶段导图尚未写完或尚未成形时不显示错误提示，等输出结束再提示
+                else if (!streaming) html = buildMindmapErrorHtml(parsed.src || '');
+                if (html) safeInsertAdjacentHTML(slot, 'afterend', html);
+            }
+            slot.remove();
+        });
+    }
+    // 将 markdown 渲染到容器：先剥离舆论图/逻辑导图并替换为占位符，按 markdown 渲染后再挂载图表与导图
+    function renderAISummaryInto(el, md, streaming) {
+        if (!el) return;
+        // 展示时不因名称过长或颜色复用而报错（仅做兜底修正）；这两项规则的严格校验只在生成时触发修正
+        const chart = extractOpinionChart(md, false);
+        const maps = extractMindmaps(chart.text, !!streaming);
+        safeSetInnerHTML(el, markdownToHtml(maps.text));
+        renderLatex(el, maps.text);
+        mountOpinionChart(el, chart, !!streaming);
+        mountMindmaps(el, maps.list, !!streaming);
+    }
+    // 时间跳转标记：AI 在视频总结中以 [t=MM:SS] 标注要点起始时间，此处渲染为灰色时间徽标，点击复用进度跳转
+    const JUMP_MARK_RE_SRC = '\\[t=(\\d+)[:：]([0-5]\\d)(?:\\.\\d{1,3})?\\]';
+    const INLINE_CODE_OR_JUMP_RE = new RegExp('`([^`]+)`|' + JUMP_MARK_RE_SRC, 'gi');
+    function buildJumpMarkHtml(minutes, seconds) {
+        const total = parseInt(minutes, 10) * 60 + parseInt(seconds, 10);
+        const label = `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+        return `<button type="button" class="bseas-ai-time-jump" data-time="${total}" title="跳转到 ${label}" aria-label="跳转到 ${label}">${label}</button>`;
+    }
     function processInline(text) {
         text = escapeHtml(text);
         return text
             .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
             .replace(/\*(.+?)\*/g, '<em>$1</em>')
-            .replace(/`([^`]+)`/g, '<code>$1</code>');
+            // 行内代码与时间跳转标记在同一趟扫描中处理，代码块内的标记保持原样
+            .replace(INLINE_CODE_OR_JUMP_RE, (m, code, mm, ss) => code !== undefined ? `<code>${code}</code>` : buildJumpMarkHtml(mm, ss));
+    }
+    // 时间跳转标记只允许出现在最深一级正文内容：剔除各类标题行与仍有子项的列表项上的标记
+    function stripNonLeafJumpMarks(lines) {
+        const strip = s => s.replace(INLINE_CODE_OR_JUMP_RE, (m, code) => code !== undefined ? m : '');
+        const indentOf = s => s.match(/^[ \t]*/)[0].replace(/\t/g, '    ').length;
+        const isList = t => /^[-*][ \t]+/.test(t) || /^\d+\.[ \t]+/.test(t);
+        const out = lines.slice();
+        let inCode = false;
+        for (let i = 0; i < out.length; i++) {
+            const t = out[i].trim();
+            if (t.startsWith('```')) { inCode = !inCode; continue; }
+            if (inCode) continue;
+            if (/^#{1,6}[ \t]+/.test(t)) { out[i] = strip(out[i]); continue; }
+            if (!isList(t)) continue;
+            const indent = indentOf(out[i]);
+            let hasChild = false;
+            for (let j = i + 1; j < out.length; j++) {
+                const u = out[j].trim();
+                if (!u) continue;
+                if (u.startsWith('```')) break;
+                if (indentOf(out[j]) <= indent) break;
+                if (isList(u)) { hasChild = true; break; }
+            }
+            if (hasChild) out[i] = strip(out[i]);
+        }
+        return out;
     }
     function markdownToHtml(md) {
         if (!md) return '';
         md = md.replace(/\r\n/g, '\n');
-        const lines = md.split('\n');
+        const lines = stripNonLeafJumpMarks(md.split('\n'));
         let out = [], stack = [], inCode = false, code = [];
         for (const line of lines) {
             if (line.trim().startsWith('```')) {
@@ -1528,8 +2136,15 @@ ${d.overviewWord}概括视频核心主题。
             const indent = line.match(/^[ \t]*/)[0].replace(/\t/g, '    ').length;
             const t = line.trim();
             if (!t) continue;
-            if (t === OPINION_CHART_TOKEN) { out.push('<div class="bseas-opinion-chart-slot"></div>'); continue; }
+            const mmToken = t.match(MINDMAP_TOKEN_RE);
+            if (t === OPINION_CHART_TOKEN || mmToken) {
+                // 图表与导图是独立的块级内容：先闭合此前未闭合的列表，避免被包进 <ul>/<ol> 而跟随列表缩进
+                while (stack.length) out.push(`</${stack.pop().type}>`);
+                out.push(t === OPINION_CHART_TOKEN ? '<div class="bseas-opinion-chart-slot"></div>' : `<div class="bseas-mindmap-slot" data-mm="${mmToken[1]}"></div>`);
+                continue;
+            }
             if (OPINION_CHART_LINE_RE.test(t)) continue;
+            if (OPINION_CHART_JSON_RE.test(t)) continue;
             const ul = t.match(/^[-*][ \t]+(.*)$/), ol = t.match(/^\d+\.[ \t]+(.*)$/);
             if (ul || ol) {
                 const type = ul ? 'ul' : 'ol', cnt = processInline(ul ? ul[1] : ol[1]);
@@ -1913,7 +2528,7 @@ ${d.overviewWord}概括视频核心主题。
             });
         });
     }
-    function buildFullPrompt(subtitleText, includeFormatRules = true) {
+    function buildFullPrompt(subtitleText, includeFormatRules = true, outputLang) {
         const hasSubtitle = !!subtitleText.trim();
         const adHint = hasSubtitle && subtitleContainsAdKeyword();
         const opinionEnabled = bseas_opinion_analysis;
@@ -1924,7 +2539,13 @@ ${d.overviewWord}概括视频核心主题。
             adHint,
             opinionEnabled,
             hasComments,
+            // 舆论图开关只在确实进行舆论分析时才有意义
+            chartEnabled: hasComments && bseas_opinion_chart,
+            // 导图开关对视频总结和 AI 评价同时生效（无字幕时视频总结不输出，但 AI 评价仍可附导图）
+            mindmap: bseas_mindmap,
+            outputLang: outputLang || 'source',
             aiEvalEnabled: bseas_ai_evaluation,
+            forceEval: bseas_force_eval,
             subtitleText: hasSubtitle ? subtitleText : '',
             commentsText: hasComments ? formatCommentsForAI() : ''
         });
@@ -1995,6 +2616,21 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
     }
     function correctedSubtitleKey(videoKey) { return 'bseas_corrected_subtitle_' + videoKey; }
     function userSubsKey(videoKey) { return 'bseas_user_subs_' + videoKey; }
+    // 旧版本以完整 URL 作为字幕修正/手动字幕的储存键，启动时把键后缀归一化为视频身份键，避免同一视频多入口互不相通
+    function migrateLegacyVideoStorage() {
+        const prefixes = ['bseas_corrected_subtitle_', 'bseas_user_subs_'];
+        for (const full of GM_listValues()) {
+            const pref = prefixes.find(p => full.startsWith(p));
+            if (!pref) continue;
+            const suffix = full.slice(pref.length);
+            const nk = normalizeVideoKey(suffix);
+            if (nk === suffix) continue;
+            const v = GM_getValue(full, null);
+            if (v == null) continue;
+            if (GM_getValue(pref + nk, null) == null) GM_setValue(pref + nk, v);
+            GM_deleteValue(full);
+        }
+    }
     function getCorrectedSubtitle(videoKey) {
         if (!videoKey) return null;
         const v = GM_getValue(correctedSubtitleKey(videoKey), null);
@@ -2122,8 +2758,7 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
             if (lastText !== text) {
                 // 流式过程中末尾可能只有尚未写完的 markdown 标记，先隐去以免闪出 ## 等符号
                 const shownText = phase === 'done' ? text : trimPartialMarkdownTail(text);
-                safeSetInnerHTML(answerEl, markdownToHtml(shownText));
-                renderLatex(answerEl, shownText);
+                renderAISummaryInto(answerEl, shownText, phase !== 'done');
                 lastText = text;
             }
         }
@@ -2161,10 +2796,14 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
         };
     }
     function opinionChartExpected() {
-        return bseas_opinion_analysis && hotComments.length >= MIN_OPINION_COMMENTS;
+        return bseas_opinion_analysis && bseas_opinion_chart && hotComments.length >= MIN_OPINION_COMMENTS;
     }
-    async function generateAISummaryStream(subtitleText, streamEl, shouldRender) {
-        const fullPrompt = buildFullPrompt(subtitleText);
+    // 格式修正进行中的提示条（广告时间 / 舆论图修正共用）
+    function insertFixSpinner(el, text) {
+        safeInsertAdjacentHTML(el, 'beforeend', `<div class="bseas-fix-spinner"><div class="bseas-spinner" style="width:14px;height:14px;border-width:2px;"></div>${text}</div>`);
+    }
+    async function generateAISummaryStream(subtitleText, streamEl, shouldRender, outputLang) {
+        const fullPrompt = buildFullPrompt(subtitleText, true, outputLang);
         const messages = [{ role: 'user', content: fullPrompt }];
         const renderer = createThrottledRenderer(streamEl, { shouldRender: shouldRender || (() => true) });
         let reasoningText = '';
@@ -2181,7 +2820,8 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
         if (adSegments.length > 0) { initProgressMark(); initAdSkipMonitor(); notifyAdDetected(); }
 
         if (adCheck.type === 'error') {
-            safeSetInnerHTML(streamEl, markdownToHtml(summary) + '<div style="margin-top:14px;color:#f59e0b;font-size:13px;display:flex;align-items:center;gap:6px;"><div class="bseas-spinner" style="width:14px;height:14px;border-width:2px;"></div>格式校验修正中...</div>');
+            renderAISummaryInto(streamEl, summary);
+            insertFixSpinner(streamEl, '格式校验修正中...');
             prependThinking(streamEl, reasoningText);
             messages.push({ role: 'assistant', content: summary });
             messages.push({ role: 'user', content: '你没有正确输出广告时间。请输出一行：有广告输出"[AD]广告时间[MM:SS - MM:SS]"，没广告输出"[AD]广告时间[无]"。只输出这一行，不含其他任何内容。必须在同一行。' });
@@ -2200,17 +2840,20 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
         }
 
         if (opinionChartExpected() && extractOpinionChart(summary).status !== 'ok') {
-            safeSetInnerHTML(streamEl, markdownToHtml(stripOpinionChartLines(summary).text) + '<div style="margin-top:14px;color:#f59e0b;font-size:13px;display:flex;align-items:center;gap:6px;"><div class="bseas-spinner" style="width:14px;height:14px;border-width:2px;"></div>舆论图格式校验修正中...</div>');
+            renderAISummaryInto(streamEl, summary);
+            insertFixSpinner(streamEl, '舆论图格式校验修正中...');
             prependThinking(streamEl, reasoningText);
             messages.push({ role: 'assistant', content: summary });
             messages.push({ role: 'user', content: OPINION_CHART_FIX_PROMPT });
             try {
                 const fix = await callAPINoStream(messages);
-                // 仅接受规范化后的三行，避免把模型的解释性文字写进摘要
-                const fixedValues = parseOpinionChartValues(fix);
-                if (!fixedValues) return summary;
-                const fixedBlock = OPINION_CHART_KEYS.map(k => `[${k}]:${fixedValues[k]}`).join('\n');
-                summary = insertOpinionChartBlock(stripOpinionChartLines(summary).text, fixedBlock);
+                // 仅接受规范化后的立场数组，避免把模型的解释性文字写进摘要
+                // 先按严格规则解析；修正结果仍不合规时退回宽松解析，保证图表可以显示
+                const fixedItems = parseOpinionItemsFromText(fix) || parseOpinionItemsFromText(fix, false);
+                if (!fixedItems) return summary;
+                const fixedBlock = '舆论图\n' + JSON.stringify(fixedItems.map(it => ({ name: it.name, value: it.value, sentiment: OPINION_STANCES[it.stance].label })));
+                // 保留占位符，让修正后的舆论图放回原位置（舆论分析结尾、AI评价之前），而不是移到末尾
+                summary = insertOpinionChartBlock(extractOpinionChart(summary).text, fixedBlock);
                 renderAISummaryInto(streamEl, summary);
                 prependThinking(streamEl, reasoningText);
                 setCachedSummary(currentVideoKey, fullPrompt, summary);
@@ -2222,7 +2865,7 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
 
     // ===================== 16. 核心工作流 =====================
     async function fetchAllSubtitles(force = false) {
-        const vk = window.location.href;
+        const vk = normalizeVideoKey(window.location.href);
         if (!force && vk === currentVideoKey && allSubtitles.length > 0) return;
         if (force) {
             abortCurrentRequest();
@@ -2741,6 +3384,7 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
         document.body.appendChild(c);
         applySavedPanelPosition(c);
         makeDraggable(c);
+        if (bseas_panel_lock_size) c.querySelector('.bseas-panel')?.classList.add('size-locked');
         makeResizable(c);
         bindEvents(c);
         bindTriggerBtnRectInvalidation();
@@ -2870,7 +3514,10 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
             document.removeEventListener('mousemove', _resizeDocHandlers.move);
             document.removeEventListener('mouseup', _resizeDocHandlers.up);
             window.removeEventListener('blur', _resizeDocHandlers.up);
+            _resizeDocHandlers = null;
         }
+        // 锁定窗口大小后不再绑定缩放事件（缩放热区已由样式隐藏）
+        if (bseas_panel_lock_size) return;
         let resizing = false, dir = '', startW = 0, startH = 0, startX = 0, startY = 0, curTs = '', curTv = '';
         const getTriggerSide = () => {
             const manualPos = GM_getValue('bseas_panel_position', null);
@@ -3050,7 +3697,25 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
         bseas_confirm_enabled = chk('bseas-s-confirm-enable', bseas_confirm_enabled);
         bseas_confirm_chars = parseInt(val('bseas-s-confirm-chars', bseas_confirm_chars)) || 20000;
         bseas_ai_evaluation = chk('bseas-s-ai-evaluation', bseas_ai_evaluation);
+        bseas_force_eval = chk('bseas-s-force-eval', bseas_force_eval);
+        bseas_mindmap = chk('bseas-s-mindmap', bseas_mindmap);
+        bseas_opinion_chart = chk('bseas-s-opinion-chart', bseas_opinion_chart);
+        bseas_panel_lock_size = chk('bseas-s-lock-size', bseas_panel_lock_size);
         bseas_update_mode = val('bseas-s-update-mode', bseas_update_mode);
+        // 窗口大小：仅在用户修改了输入框时保存；点过「恢复默认大小」则清除已保存尺寸，回到随窗口自适应的默认值
+        const sizeWEl = document.getElementById('bseas-s-panel-w'), sizeHEl = document.getElementById('bseas-s-panel-h');
+        if (sizeWEl && sizeHEl) {
+            if (sizeWEl.dataset.default === '1') GM_deleteValue('bseas_panel_size');
+            else {
+                const pw = parseInt(sizeWEl.value, 10), ph = parseInt(sizeHEl.value, 10);
+                const live = document.querySelector('.bseas-panel');
+                if (isFinite(pw) && isFinite(ph) && (!live || pw !== live.offsetWidth || ph !== live.offsetHeight)) {
+                    const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+                    // 指定尺寸按精确值保存（不记录窗口尺寸，避免随窗口比例缩放），并限制在允许范围内
+                    GM_setValue('bseas_panel_size', { w: Math.max(340, Math.min(Math.min(vw - 40, 550), pw)), h: Math.max(320, Math.min(Math.min(vh - 120, 1100), ph)) });
+                }
+            }
+        }
         GM_setValue('bseas_platform', bseas_platform);
         GM_setValue('bseas_api_url', bseas_api_url);
         GM_setValue('bseas_api_key_' + bseas_platform, bseas_api_key);
@@ -3068,6 +3733,10 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
         GM_setValue('bseas_confirm_enabled', bseas_confirm_enabled);
         GM_setValue('bseas_confirm_chars', bseas_confirm_chars);
         GM_setValue('bseas_ai_evaluation', bseas_ai_evaluation);
+        GM_setValue('bseas_force_eval', bseas_force_eval);
+        GM_setValue('bseas_mindmap', bseas_mindmap);
+        GM_setValue('bseas_opinion_chart', bseas_opinion_chart);
+        GM_setValue('bseas_panel_lock_size', bseas_panel_lock_size);
         GM_setValue('bseas_update_mode', bseas_update_mode);
         // 仅当用户主动更改预设位置时才清除手动拖拽位置，避免保存其他设置丢失拖拽结果
         if (bseas_panel_pos_preset !== prevPosPreset) GM_deleteValue('bseas_panel_position');
@@ -3137,6 +3806,15 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
             if (tab.dataset.tab === currentTab) { scrollContentToTop(); return; }
             switchTab(tab.dataset.tab);
         }));
+        // 视频总结中的时间徽标：委托到标签内容容器，重绘后仍可点击
+        c.querySelector('.bseas-tab-body')?.addEventListener('click', (e) => {
+            const jumpBtn = e.target instanceof Element ? e.target.closest('.bseas-ai-time-jump') : null;
+            if (!jumpBtn) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const sec = parseFloat(jumpBtn.dataset.time);
+            if (Number.isFinite(sec)) seekToTime(sec);
+        });
         c.querySelector('#bseas-refresh-btn').addEventListener('click', e => { e.stopPropagation(); if (!isLoading) fetchAllSubtitles(true); });
         c.querySelector('#bseas-settings-btn').addEventListener('click', e => { e.stopPropagation(); switchTab(currentTab === 'settings' ? 'preview' : 'settings'); });
         c.querySelector('#bseas-go-settings')?.addEventListener('click', e => { e.stopPropagation(); switchTab('settings'); });
@@ -4426,6 +5104,52 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
     }
 
     // ===================== 21. AI 分析页渲染 =====================
+    // 判断当前字幕是否为中文：优先看语言代码；手动导入/AI 修正字幕缺少语言代码时，按内容抽样统计
+    function isChineseSubtitle() {
+        const lan = String(currentSubtitleData?.lan || '').toLowerCase();
+        if (lan === 'ai-zh' || lan.startsWith('zh')) return true;
+        if (/^(en|ja|ko|fr|de|es|ru|pt|it|th|vi|id|ar|hi)([-_]|$)/.test(lan)) return false;
+        const body = currentSubtitleData?.body;
+        if (!Array.isArray(body) || !body.length) return true;
+        let cjk = 0, kana = 0, hangul = 0, latin = 0;
+        const step = Math.max(1, Math.floor(body.length / 300));
+        for (let i = 0; i < body.length; i += step) {
+            const s = String(body[i]?.content || '');
+            for (const ch of s) {
+                const c = ch.codePointAt(0);
+                if (c >= 0x4e00 && c <= 0x9fff) cjk++;
+                else if (c >= 0x3040 && c <= 0x30ff) kana++;
+                else if (c >= 0xac00 && c <= 0xd7af) hangul++;
+                else if ((c >= 0x41 && c <= 0x5a) || (c >= 0x61 && c <= 0x7a)) latin++;
+            }
+        }
+        if (kana > 0 || hangul > 0) return false;
+        return cjk > 0 && cjk * 2 >= latin;
+    }
+    // 非中文字幕：生成前询问结果语言，返回 'zh'（中文）或 'source'（源语言），取消返回 null
+    let langAskPending = false;
+    function askOutputLanguage() {
+        return new Promise(resolve => {
+            const langName = String(currentSubtitleData?.lan_doc || '').trim() || '非中文';
+            const overlay = document.createElement('div');
+            overlay.className = 'bseas-edit-overlay bseas-lang-overlay';
+            safeSetInnerHTML(overlay, `<div class="bseas-edit-modal bseas-lang-modal" role="dialog" aria-modal="true" aria-labelledby="bseas-lang-title"><div class="bseas-edit-modal-header"><span id="bseas-lang-title">AI 分析结果语言</span></div><div class="bseas-edit-modal-body bseas-lang-body"><div class="bseas-lang-desc">当前字幕为「${escapeHtml(langName)}」，希望 AI 分析结果使用哪种语言？</div><div class="bseas-dl-format-group"><label class="bseas-dl-option checked"><input type="radio" name="bseas-lang-choice" value="zh" checked><span class="bseas-dl-option-content"><span class="bseas-dl-option-title">中文</span><span class="bseas-dl-option-desc">分析结果以中文呈现</span></span></label><label class="bseas-dl-option"><input type="radio" name="bseas-lang-choice" value="source"><span class="bseas-dl-option-content"><span class="bseas-dl-option-title">源语言</span><span class="bseas-dl-option-desc">分析结果与字幕语言保持一致</span></span></label></div></div><div class="bseas-edit-modal-footer"><button class="bseas-edit-modal-btn cancel" data-act="cancel">取消</button><button class="bseas-edit-modal-btn save" data-act="ok">开始分析</button></div></div>`);
+            document.body.appendChild(overlay);
+            overlay.addEventListener('click', e => e.stopPropagation());
+            const close = val => { overlay.remove(); document.removeEventListener('keydown', onKey, true); resolve(val); };
+            const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(null); } };
+            document.addEventListener('keydown', onKey, true);
+            overlay.querySelectorAll('.bseas-dl-option').forEach(opt => opt.addEventListener('click', e => {
+                e.preventDefault();
+                overlay.querySelectorAll('.bseas-dl-option').forEach(o => o.classList.remove('checked'));
+                opt.classList.add('checked');
+                opt.querySelector('input').checked = true;
+            }));
+            overlay.querySelector('[data-act="cancel"]').addEventListener('click', () => close(null));
+            overlay.querySelector('[data-act="ok"]').addEventListener('click', () => close(overlay.querySelector('input[name="bseas-lang-choice"]:checked')?.value || 'zh'));
+            overlay.querySelector('.bseas-edit-modal-btn.save').focus();
+        });
+    }
     function renderAITab(el) {
         const hasSubtitle = !!(currentSubtitleData?.body?.length);
         const cachedPrompt = getCachedPrompt(currentVideoKey);
@@ -4445,7 +5169,7 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
         let html = '';
         if (!cachedSummary) {
             if (isGeneratingAI && !bseas_disable_api) {
-                const streamHtml = currentStreamText ? markdownToHtml(currentStreamText) : '<div class="bseas-loading"><div class="bseas-spinner"></div><div>生成中...</div></div>';
+                const streamHtml = currentStreamText ? '' : '<div class="bseas-loading"><div class="bseas-spinner"></div><div>生成中...</div></div>';
                 html += `<div class="bseas-ai-result bseas-markdown stretch" id="bseas-stream-body">${streamHtml}</div>`;
             } else if (bseas_disable_api) {
                 html += `<button class="bseas-ai-big-btn" id="bseas-copy-prompt-btn"><svg width="17" height="17" viewBox="0 0 24 24"><path fill="#ffffff" d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg> 复制AI提示词</button>`;
@@ -4497,6 +5221,9 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
             html += `<div style="display:flex;justify-content:flex-end;margin-top:16px;margin-bottom:12px;"><label class="bseas-checkbox-label" style="font-size:13px;color:var(--bseas-text-muted);"><input type="checkbox" id="bseas-raw-toggle" ${showRawAIText ? 'checked' : ''}>查看原始文本</label></div>`;
         }
         safeSetInnerHTML(el, html);
+        // 流式进行中切回本页时，按富文本渲染补齐舆论图/逻辑导图占位
+        const streamingBody = currentStreamText ? el.querySelector('#bseas-stream-body') : null;
+        if (streamingBody) renderAISummaryInto(streamingBody, currentStreamText, true);
         const aiResultEl = el.querySelector('#bseas-ai-result');
         if (aiResultEl) renderAISummaryInto(aiResultEl, stripAdLine(cachedSummary || ''));
         if (aiResultEl && cachedReasoning) aiResultEl.insertBefore(createThinkingBlock(cachedReasoning, 'done', false), aiResultEl.firstChild);
@@ -4520,6 +5247,14 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
             if (!bseas_api_key) return;
 
             const subtitleText = getTimestampedTextForAI();
+            // 非中文字幕：先确认结果语言，提示词据此要求输出中文或源语言
+            let outputLang = 'source';
+            if (currentSubtitleData?.body?.length && !isChineseSubtitle()) {
+                if (langAskPending) return;
+                langAskPending = true;
+                try { outputLang = await askOutputLanguage(); } finally { langAskPending = false; }
+                if (!outputLang) return;
+            }
             if (bseas_confirm_enabled && subtitleText.length > bseas_confirm_chars) {
                 if (!confirm(`字幕文字量过多（包含时间戳为 ${subtitleText.length} 字），调用AI分析可能会消耗较多 Tokens，是否继续？`)) return;
             }
@@ -4539,7 +5274,7 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
             const streamEl = document.getElementById('bseas-stream-body');
             let success = false;
             try {
-                await generateAISummaryStream(subtitleText, streamEl, () => myGenerationId === currentGenerationId);
+                await generateAISummaryStream(subtitleText, streamEl, () => myGenerationId === currentGenerationId, outputLang);
                 success = true;
             } catch (err) {
                 if (myGenerationId !== currentGenerationId) return;
@@ -4551,8 +5286,19 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
                     isGeneratingAI = false;
                     currentStreamText = '';
                     if (currentTab === 'ai') {
+                        // 记录用户在流式输出期间的浏览位置，重绘后恢复，避免回复结束自动回顶
+                        const streamBody = document.getElementById('bseas-stream-body');
+                        const streamScroll = streamBody ? streamBody.scrollTop : 0;
                         renderAITab(el);
-                        if (success) el.scrollTop = 0;
+                        if (success) {
+                            const resultEl = document.getElementById('bseas-ai-result');
+                            if (streamScroll > 4 && resultEl) {
+                                // 流式正文与最终结果的首部内容一致，按同一偏移映射到新容器
+                                el.scrollTop += (resultEl.getBoundingClientRect().top - el.getBoundingClientRect().top) + streamScroll;
+                            } else {
+                                el.scrollTop = 0;
+                            }
+                        }
                     }
                     if (success) {
                         showToast('✓ 解析完成', 'success');
@@ -4630,7 +5376,7 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
                     aiConversationHistory.pop();
                     showToast(`✗ 出错: ${e.message}`, 'error');
                 } finally {
-                    if (myGenerationId === currentGenerationId) { isGeneratingAI = false; currentFollowupQ = null; currentFollowupText = ''; fBtn.disabled = false; fBtn.textContent = '发送追问'; fInput.disabled = false; fInput.focus(); }
+                    if (myGenerationId === currentGenerationId) { isGeneratingAI = false; currentFollowupQ = null; currentFollowupText = ''; fBtn.disabled = false; fBtn.textContent = '发送追问'; fInput.disabled = false; fInput.focus({ preventScroll: true }); }
                 }
             };
             fBtn.addEventListener('click', e => { e.stopPropagation(); send(); });
@@ -4651,6 +5397,10 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
         const pOptions = Object.keys(API_PLATFORMS).map(k => `<option value="${k}" ${bseas_platform === k ? 'selected' : ''}>${API_PLATFORMS[k].name}</option>`).join('');
         const tabOptions = Object.keys(TAB_OPTIONS).map(k => `<option value="${k}" ${bseas_auto_open_tab === k ? 'selected' : ''}>${TAB_OPTIONS[k]}</option>`).join('');
         const detailOptions = Object.keys(DETAIL_LEVELS).map(k => `<option value="${k}" ${bseas_detail_level === k ? 'selected' : ''}>${DETAIL_LEVELS[k]}</option>`).join('');
+        // 窗口大小输入框默认显示面板当前实际尺寸
+        const livePanel = document.querySelector('.bseas-panel');
+        const livePanelW = livePanel ? livePanel.offsetWidth : Math.min(430, document.documentElement.clientWidth - 40);
+        const livePanelH = livePanel ? livePanel.offsetHeight : Math.min(document.documentElement.clientHeight - 120, Math.round(document.documentElement.clientHeight * 0.66));
         const currentPlatformKey = GM_getValue('bseas_api_key_' + bseas_platform, '');
         const updateBadgeHtml = (hasUpdate && bseas_update_mode !== 'disabled') ? ` <a href="${updateLinkUrl || SCRIPTCAT_URL}" target="_blank" rel="noopener noreferrer" class="bseas-update-badge">新版本 v${escapeHtml(latestVersion)}</a>` : '';
         safeSetInnerHTML(el, `<div class="bseas-settings">
@@ -4749,7 +5499,7 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
             <div class="bseas-settings-row inline">
                 <div class="bseas-settings-row-content">
                     <div class="bseas-settings-row-label">AI 评价</div>
-                    <div class="bseas-settings-row-desc">AI 将在总结后给出自己的评价，仅供参考</div>
+                    <div class="bseas-settings-row-desc">AI 将在总结后给出自己的评价，仅供参考。纯信息介绍、游戏实况、音乐等没有观点的视频默认不评价。</div>
                 </div>
                 <div class="bseas-settings-row-action">
                     <label class="bseas-toggle">
@@ -4848,6 +5598,42 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
                     <input type="number" class="bseas-settings-input" id="bseas-s-opinion-count" value="${bseas_opinion_comments_count}" min="0" max="100">
                     <div class="bseas-settings-hint">获取的评论数可能会小于但不会超过此限制；数量太少时视为无参考价值，不进行舆论分析。</div>
                 </div>
+                <div class="bseas-settings-row inline">
+                    <div class="bseas-settings-row-content">
+                        <div class="bseas-settings-row-label">舆论图</div>
+                        <div class="bseas-settings-row-desc">AI 将归纳评论区的不同立场及占比，并以饼图展示。</div>
+                    </div>
+                    <div class="bseas-settings-row-action">
+                        <label class="bseas-toggle">
+                            <input type="checkbox" id="bseas-s-opinion-chart" ${bseas_opinion_chart ? 'checked' : ''}>
+                            <span class="bseas-toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="bseas-settings-row inline">
+                    <div class="bseas-settings-row-content">
+                        <div class="bseas-settings-row-label">逻辑导图</div>
+                        <div class="bseas-settings-row-desc">AI 会为思想深度或逻辑深度较高的视频生成逻辑导图；AI 评价包含推理过程时，也可附带导图说明其逻辑。</div>
+                    </div>
+                    <div class="bseas-settings-row-action">
+                        <label class="bseas-toggle">
+                            <input type="checkbox" id="bseas-s-mindmap" ${bseas_mindmap ? 'checked' : ''}>
+                            <span class="bseas-toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="bseas-settings-row inline">
+                    <div class="bseas-settings-row-content">
+                        <div class="bseas-settings-row-label">强制 AI 评价</div>
+                        <div class="bseas-settings-row-desc">默认由 AI 自行判断视频是否值得评价。开启后不再判断，所有视频都会输出 AI 评价。</div>
+                    </div>
+                    <div class="bseas-settings-row-action">
+                        <label class="bseas-toggle">
+                            <input type="checkbox" id="bseas-s-force-eval" ${bseas_force_eval ? 'checked' : ''}>
+                            <span class="bseas-toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
             </div>
         </section>
         <section class="bseas-settings-section">
@@ -4864,6 +5650,27 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
                     </div>
                     <div class="bseas-settings-row-action">
                         <select class="bseas-settings-input" id="bseas-s-pos-preset"><option value="top-left" ${bseas_panel_pos_preset === 'top-left' ? 'selected' : ''}>左上</option><option value="top-right" ${bseas_panel_pos_preset === 'top-right' ? 'selected' : ''}>右上</option><option value="bottom-left" ${bseas_panel_pos_preset === 'bottom-left' ? 'selected' : ''}>左下</option><option value="bottom-right" ${bseas_panel_pos_preset === 'bottom-right' ? 'selected' : ''}>右下</option></select>
+                    </div>
+                </div>
+                <div class="bseas-settings-row">
+                    <label class="bseas-settings-stack-label">窗口大小</label>
+                    <div class="bseas-size-inputs">
+                        <input type="number" class="bseas-settings-input" id="bseas-s-panel-w" value="${livePanelW}" min="340" max="550" aria-label="窗口宽度（像素）">
+                        <span class="bseas-size-x">×</span>
+                        <input type="number" class="bseas-settings-input" id="bseas-s-panel-h" value="${livePanelH}" min="320" max="1100" aria-label="窗口高度（像素）">
+                    </div>
+                    <div class="bseas-settings-hint">单位为像素，实际尺寸不会超过浏览器窗口可用范围。<span id="bseas-s-panel-size-reset" class="bseas-inline-link">恢复默认大小</span></div>
+                </div>
+                <div class="bseas-settings-row inline">
+                    <div class="bseas-settings-row-content">
+                        <div class="bseas-settings-row-label">锁定窗口大小</div>
+                        <div class="bseas-settings-row-desc">锁定后无法再通过拖动面板边缘改变大小，只能在此处修改。</div>
+                    </div>
+                    <div class="bseas-settings-row-action">
+                        <label class="bseas-toggle">
+                            <input type="checkbox" id="bseas-s-lock-size" ${bseas_panel_lock_size ? 'checked' : ''}>
+                            <span class="bseas-toggle-slider"></span>
+                        </label>
                     </div>
                 </div>
                 <div class="bseas-settings-row">
@@ -4960,6 +5767,8 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
             confirmEnableCheckbox.addEventListener('change', () => toggleConfirmThreshold(confirmEnableCheckbox.checked));
         }
         const opinionCountInput = document.getElementById('bseas-s-opinion-count');
+        const opinionChartCheckbox = document.getElementById('bseas-s-opinion-chart');
+        const opinionChartToggle = opinionChartCheckbox ? opinionChartCheckbox.closest('.bseas-toggle') : null;
         // 舆论分析开关
         const opinionCheckbox = document.getElementById('bseas-s-opinion');
         function applyOpinionCountDisabled() {
@@ -4968,10 +5777,29 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
             opinionCountInput.disabled = opinionOff;
             if (opinionOff) { opinionCountInput.classList.add('disabled-setting'); opinionCountInput.title = '此选项在「舆论分析」未启用时不可用'; }
             else { opinionCountInput.classList.remove('disabled-setting'); opinionCountInput.title = ''; }
+            // 舆论图依赖舆论分析，关闭舆论分析时一并禁用
+            if (opinionChartCheckbox) {
+                opinionChartCheckbox.disabled = opinionOff;
+                if (opinionChartToggle) opinionChartToggle.title = opinionOff ? '此选项在「舆论分析」未启用时不可用' : '';
+            }
         }
         applyOpinionCountDisabled();
         if (opinionCheckbox) {
             opinionCheckbox.addEventListener('change', () => { applyOpinionCountDisabled(); });
+        }
+        // 强制 AI 评价依赖「AI 评价」，关闭 AI 评价时一并禁用
+        const aiEvalCheckbox = document.getElementById('bseas-s-ai-evaluation');
+        const forceEvalCheckbox = document.getElementById('bseas-s-force-eval');
+        const forceEvalToggle = forceEvalCheckbox ? forceEvalCheckbox.closest('.bseas-toggle') : null;
+        function applyForceEvalDisabled() {
+            if (!forceEvalCheckbox) return;
+            const evalOff = !aiEvalCheckbox || !aiEvalCheckbox.checked;
+            forceEvalCheckbox.disabled = evalOff;
+            if (forceEvalToggle) forceEvalToggle.title = evalOff ? '此选项在「AI 评价」未启用时不可用' : '';
+        }
+        applyForceEvalDisabled();
+        if (aiEvalCheckbox) {
+            aiEvalCheckbox.addEventListener('change', () => { applyForceEvalDisabled(); });
         }
         pSelect.addEventListener('change', () => {
             const currentKeyInput = document.getElementById('bseas-s-key');
@@ -4981,6 +5809,19 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
             currentKeyInput.value = GM_getValue('bseas_api_key_' + pSelect.value, '');
         });
         mSelect.addEventListener('change', updateModelCustom);
+        // 恢复默认窗口大小：清除已保存的尺寸，并把输入框填为默认尺寸
+        document.getElementById('bseas-s-panel-size-reset')?.addEventListener('click', () => {
+            const wInput = document.getElementById('bseas-s-panel-w'), hInput = document.getElementById('bseas-s-panel-h');
+            const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+            if (wInput) { wInput.value = Math.min(430, vw - 40); wInput.dataset.default = '1'; }
+            if (hInput) hInput.value = Math.min(vh - 120, Math.round(vh * 0.66));
+            showToast('已恢复默认大小，保存设置后生效', 'success');
+        });
+        // 再次手动修改尺寸时取消「恢复默认」标记
+        ['bseas-s-panel-w', 'bseas-s-panel-h'].forEach(id => document.getElementById(id)?.addEventListener('input', () => {
+            const wInput = document.getElementById('bseas-s-panel-w');
+            if (wInput) delete wInput.dataset.default;
+        }));
         // API Key 验证：失败自动重试一次，仍失败则显示错误
         const verifyBtn = document.getElementById('bseas-s-verify');
         if (verifyBtn) {
@@ -5073,6 +5914,7 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
     function init() {
         log('B站字幕获取、AI分析及广告跳过工具 v' + SCRIPT_VERSION + ' 已加载。作者：LiuMashiro');
         aiSummaryCache = loadCache();
+        migrateLegacyVideoStorage();
         createUI();
         setTimeout(() => { fetchAllSubtitles(); initAdSkipMonitor(); }, AUTO_FETCH_DELAY_MS);
         setTimeout(() => { if (bseas_update_mode !== 'disabled') checkForUpdates(); checkStorageSize(); }, 5000);
@@ -5111,10 +5953,11 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
         updateUI();
         setTimeout(() => fetchAllSubtitles(), AUTO_FETCH_DELAY_MS);
     }
-    let lastUrl = location.href;
+    let lastVideoKey = normalizeVideoKey(location.href);
     function handleUrlChange() {
-        if (location.href === lastUrl) return;
-        lastUrl = location.href;
+        const nk = normalizeVideoKey(location.href);
+        if (nk === lastVideoKey) return;
+        lastVideoKey = nk;
         // 挂钩在页面history 调用链中同步执行，异常必须隔离，避免影响站点自身导航
         try { resetState(); } catch (e) {}
     }
@@ -5141,8 +5984,18 @@ ${otherTracks ? '===== 其他字幕轨道（仅作上下文参考，不要修正
             getAISummaryPrompt,
             extractOpinionChart,
             parseOpinionChartValues,
+            normalizeOpinionValues,
+            insertOpinionChartBlock,
             buildOpinionChartHtml,
+            extractMindmap,
+            extractMindmaps,
+            parseMindmapSource,
+            buildMindmapHtml,
+            buildMindmapPendingHtml,
+            renderAISummaryInto,
+            markdownToHtml,
             MIN_OPINION_COMMENTS,
+            normalizeVideoKey,
         };
     }
 })();
