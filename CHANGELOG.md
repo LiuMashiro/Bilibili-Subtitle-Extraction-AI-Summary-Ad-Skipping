@@ -7,7 +7,11 @@ All notable changes to this project will be documented in this file.
 
 - 视频总结区域增加引用到视频某个位置并支持跳转至当时的功能，跳转可撤销
 - 逻辑导图：对思想深度或逻辑深度较高的视频，强调逻辑深度递进性时，AI 会在视频总结末尾或 AI 评价中输出一张思维导图舆论图
+<img width="300" height="400" alt="image" src="https://github.com/user-attachments/assets/424286b9-713f-44db-8626-6f73ba2f0851" />
+
 - 舆论图，为正面、中性和负面的总体立场下设与视频相关的具体观点
+<img width="320" height="180" alt="image" src="https://github.com/user-attachments/assets/4135d3d4-f2d5-4c6a-9d21-407b3c989009" />
+
 - 字幕不是中文时，生成 AI 分析前会询问使用中文还是字幕源语言输出
 - 高级选项新增「舆论图」「逻辑导图」「强制 AI 评价」开关
 - 高级选项新增窗口大小设置，可指定面板宽高并锁定
