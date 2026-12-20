@@ -6,16 +6,13 @@
 实现字幕提取、AI内容总结（并可追问）、**植入广告自动识别自动跳过**，并依据评论区热门评论进行舆情分析。
 > 如果您不愿意使用 API ，也可以关闭 API 功能，通过一键复制提示词实现问 AI 。
 
-<img width="2108" height="1062" alt="image" src="https://github.com/user-attachments/assets/e351e824-cd3a-43e6-8b81-438b45f4e7d4" />
+<img alt="image" src="https://github.com/user-attachments/assets/e351e824-cd3a-43e6-8b81-438b45f4e7d4" />
 
 
 ## 主要功能
 - 自动获取视频字幕，支持多格式下载与点击跳转，支持修改
 - 在屏幕下方跟随视频播放字幕，或让字幕列表跟着视频进度滚动
 - AI总结视频内容与评论区舆情分析
-
-![image.png](https://scriptcat.org/api/v2/resource/image/lbnsKLBVlHJ9gihU)
-
 - **识别内嵌植入广告，自动跳过广告片段**，在进度条上标注广告区间
 
 ## 快速使用
