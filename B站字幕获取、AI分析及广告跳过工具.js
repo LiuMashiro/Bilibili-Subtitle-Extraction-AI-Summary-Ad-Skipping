@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         B站字幕获取、AI分析及广告跳过工具
 // @namespace    http://tampermonkey.net/
-// @version      2.7.0
+// @version      2.7.1
 // @description  实现字幕提取、AI内容总结（并可追问）、植入广告自动识别自动跳过，并依据评论区热门评论进行舆情分析。
 // @author       LiuMashiro
 // @license      MIT
@@ -39,7 +39,7 @@
     'use strict';
 
     // ===================== 1. 常量配置 =====================
-    const SCRIPT_VERSION = '2.7.0';
+    const SCRIPT_VERSION = '2.7.1';
     const GITHUB_REPO_URL = 'https://github.com/LiuMashiro/Bilibili-Subtitle-Extraction-AI-Summary-Ad-Skipping/tree/main';
     const GREASYFORK_URL = 'https://greasyfork.org/zh-CN/scripts/579482';
     const SCRIPTCAT_URL = 'https://scriptcat.org/zh-CN/script-show-page/6728';
@@ -202,16 +202,19 @@ ${d.overviewWord}概括视频核心主题。
 
 **时间跳转标记（以下只是写法规则，不要将本标题或规则说明输出到总结中）**
 
-*视频总结中可以为要点附加时间跳转标记，用户点击标记即可跳转到视频对应时间点。规则：*
+*视频总结中可以为不覆盖整个视频的局部内容附加时间跳转标记，用户点击标记即可跳转到视频对应时间点。规则：*
 
-- *只能标注在最深一级的具体内容末尾：没有子项的末级列表项，或没有更深层内容的正文句子（如「整体概述」正文）。优先给「关键信息」各末级要点标注，但不必逐句标注。*
+- *只给不覆盖整个视频的局部内容标注：该句只对应视频中某一段具体内容，且能定位到这段内容的起始时间。概括全片主题、贯穿全片或对整体内容做总括的语句一律不标注。*
+- *「整体概述」板块禁止任何时间跳转标记，无论其中句子是否提到具体内容。*
+- *开头和结尾禁止标注：视频开头、片头引入、开场白，以及视频结尾、片尾总结、收束或结束语相关的内容都不要添加标记。标记时间不能是视频开头（例如 \`00:00\`、\`00:01\` 这类起始时间），也不能是视频结尾、片尾时间或接近结束的时间。*
+- *只能标注在最深一级的具体内容末尾：没有子项的末级列表项，或没有更深层内容的正文句子（「整体概述」除外）。优先给「关键信息」各末级局部要点标注，但不必逐句标注。*
 - *若某个列表项下还有子项，它只是这些子项的统领，禁止在其末尾标注；标记必须放到其下最深一级子项的末尾。例如存在三级列表时，只标在第三级列表项末尾，绝不能标在第二级列表项（相当于多个第三级项的标题）末尾。*
 - *各类标题（\`#\`、\`##\`、\`###\` 标题行，包括「整体概述」「关键信息」等）禁止标注；标记只能跟在标题之外的正文句子或最末级列表项末尾。*
 - *标记必须紧跟在它所描述的句子或列表项末尾（句末标点之后），不要放在句中、句首或单独成行；同一句最多一个标记。*
 - *语法固定为 \`[t=MM:SS]\`：半角方括号内依次为小写字母 \`t\`、等号、分钟、冒号、两位秒数；不要写毫秒、空格或其他符号。分钟与秒取自字幕时间，分钟可超过 59（例如 \`[t=75:20]\`），秒为 00~59。*
-- *标记的时间必须是该句所述内容开始处的起始时间：在字幕中找到该内容开始的一条字幕，取其时间戳 \`[MM:SS - MM:SS]\` 中的前一个时间；不是结束时间，也不要凭印象估算。找不到明确对应的起始时间时不要标注该句。*
+- *标记的时间必须是该句所述局部内容开始处的起始时间：在字幕中找到该内容开始的一条字幕，取其时间戳 \`[MM:SS - MM:SS]\` 中的前一个时间；不是结束时间，也不要凭印象估算。该时间必须属于视频中段的局部内容，不能取视频开头或结尾的时间。找不到明确对应的起始时间，或该句覆盖整个视频时，不要标注。*
 - *示例：\`- **降低成本**：通过集中采购将成本降低约三成，并优化了供应商结构。[t=03:42]\`*
-- *时间跳转标记只用于「视频总结」的最深一级内容；「舆论分析」「AI评价」及各类标题中不要使用。*`;
+- *时间跳转标记只用于「视频总结」中不覆盖全片的最深一级局部内容；「整体概述」「舆论分析」「AI评价」及各类标题中不要使用。*`;
         if (!o || !o.mindmap || o.hasSubtitle === false) return base;
         return base + `
 
@@ -2095,19 +2098,50 @@ ${nameRule}
             // 行内代码与时间跳转标记在同一趟扫描中处理，代码块内的标记保持原样
             .replace(INLINE_CODE_OR_JUMP_RE, (m, code, mm, ss) => code !== undefined ? `<code>${code}</code>` : buildJumpMarkHtml(mm, ss));
     }
-    // 时间跳转标记只允许出现在最深一级正文内容：剔除各类标题行与仍有子项的列表项上的标记
+    // 视频开头（含 00:00、00:01 等起始时间）与结尾（最后一条字幕起及之后、临近视频结束）不显示时间跳转
+    function isForbiddenJumpSeconds(total) {
+        if (!Number.isFinite(total)) return true;
+        const body = currentSubtitleData?.body;
+        if (Array.isArray(body) && body.length) {
+            const firstFrom = Number(body[0]?.from);
+            const lastFrom = Number(body[body.length - 1]?.from);
+            const lastTo = Number(body[body.length - 1]?.to);
+            if (Number.isFinite(firstFrom) && total <= Math.max(1, firstFrom + 1)) return true;
+            if (Number.isFinite(lastFrom) && total >= lastFrom) return true;
+            if (Number.isFinite(lastTo) && total >= lastTo) return true;
+        }
+        const video = document.querySelector('video');
+        const duration = video && Number.isFinite(video.duration) ? video.duration : 0;
+        if (duration > 0 && total >= duration - 1) return true;
+        return false;
+    }
+    // 时间跳转标记只允许出现在最深一级局部正文内容：剔除各类标题行、仍有子项的列表项、「整体概述」板块及开头结尾时间点上的标记
     function stripNonLeafJumpMarks(lines) {
-        const strip = s => s.replace(INLINE_CODE_OR_JUMP_RE, (m, code) => code !== undefined ? m : '');
+        const strip = (s, checkTime) => s.replace(INLINE_CODE_OR_JUMP_RE, (m, code, mm, ss) => {
+            if (code !== undefined) return m;
+            if (!checkTime) return '';
+            const total = parseInt(mm, 10) * 60 + parseInt(ss, 10);
+            return isForbiddenJumpSeconds(total) ? '' : m;
+        });
         const indentOf = s => s.match(/^[ \t]*/)[0].replace(/\t/g, '    ').length;
         const isList = t => /^[-*][ \t]+/.test(t) || /^\d+\.[ \t]+/.test(t);
         const out = lines.slice();
         let inCode = false;
+        let suppressedHeadingLevel = 0;
         for (let i = 0; i < out.length; i++) {
             const t = out[i].trim();
             if (t.startsWith('```')) { inCode = !inCode; continue; }
             if (inCode) continue;
-            if (/^#{1,6}[ \t]+/.test(t)) { out[i] = strip(out[i]); continue; }
-            if (!isList(t)) continue;
+            const heading = t.match(/^(#{1,6})[ \t]+(.*)$/);
+            if (heading) {
+                const level = heading[1].length;
+                if (suppressedHeadingLevel && level <= suppressedHeadingLevel) suppressedHeadingLevel = 0;
+                if (/整体概述/.test(heading[2])) suppressedHeadingLevel = level;
+                out[i] = strip(out[i], false);
+                continue;
+            }
+            if (suppressedHeadingLevel) { out[i] = strip(out[i], false); continue; }
+            if (!isList(t)) { out[i] = strip(out[i], true); continue; }
             const indent = indentOf(out[i]);
             let hasChild = false;
             for (let j = i + 1; j < out.length; j++) {
@@ -2117,7 +2151,7 @@ ${nameRule}
                 if (indentOf(out[j]) <= indent) break;
                 if (isList(u)) { hasChild = true; break; }
             }
-            if (hasChild) out[i] = strip(out[i]);
+            out[i] = strip(out[i], !hasChild);
         }
         return out;
     }
