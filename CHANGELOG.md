@@ -1,6 +1,13 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [2.7.1]
+
+### Changed
+
+- 不在概述中添加引用标签
+- 引用标签不指向视频最开头或最结尾
+
 ## [2.7.0]
 
 ### Added
